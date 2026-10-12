@@ -1,8 +1,15 @@
 using MassTransit;
+using Microsoft.EntityFrameworkCore;
+using Platform.Shared.Contracts.ChatService;
+using Platform.Shared.Contracts.GameService;
+using Platform.Shared.Contracts.IdentityService;
 using Platform.Shared.Web;
 using Serilog;
 using Serilog.Events;
 using TurnBasedGame.NotificationService.Api.Consumers;
+using TurnBasedGame.NotificationService.Api.Data;
+using TurnBasedGame.NotificationService.Api.Deduplication;
+using TurnBasedGame.NotificationService.Api.Health;
 using TurnBasedGame.NotificationService.Api.Hubs;
 
 Log.Logger = new LoggerConfiguration()
@@ -28,7 +35,15 @@ try
     // SignalR
     builder.Services.AddSignalR();
 
-    // MassTransit Kafka consumers
+    // Utility DB for delivery deduplication (spec §2.4).
+    var connectionString = builder.Configuration.GetConnectionString("Default")
+        ?? throw new InvalidOperationException("Connection string 'Default' is required.");
+    builder.Services.AddDbContext<NotificationDbContext>(options =>
+        options.UseNpgsql(connectionString));
+    builder.Services.AddScoped<IEventDeduplicator, EventDeduplicator>();
+
+    // MassTransit Kafka consumers (consumer-only service — no Outbox, no producers).
+    var kafkaServers = builder.Configuration["Kafka:BootstrapServers"] ?? "localhost:9092";
     builder.Services.AddMassTransit(cfg =>
     {
         cfg.AddConsumer<MessageSentConsumer>();
@@ -43,16 +58,46 @@ try
         cfg.AddConsumer<GameSessionFinishedConsumer>();
         cfg.AddConsumer<UserBannedConsumer>();
 
-        cfg.UsingInMemory((ctx, bus) => bus.ConfigureEndpoints(ctx));
+        cfg.AddRider(rider => rider.UsingKafka((ctx, kafka) =>
+        {
+            kafka.Host(kafkaServers);
+            kafka.ClientId = "notification-service";
+
+            kafka.TopicEndpoint<MessageSentEvent>("chat-service.message-sent", "notification-service",
+                e => e.ConfigureConsumer<MessageSentConsumer>(ctx));
+            kafka.TopicEndpoint<InviteCreatedEvent>("chat-service.invite-created", "notification-service",
+                e => e.ConfigureConsumer<InviteCreatedConsumer>(ctx));
+            kafka.TopicEndpoint<InviteAcceptedEvent>("chat-service.invite-accepted", "notification-service",
+                e => e.ConfigureConsumer<InviteAcceptedConsumer>(ctx));
+            kafka.TopicEndpoint<InviteDeclinedEvent>("chat-service.invite-declined", "notification-service",
+                e => e.ConfigureConsumer<InviteDeclinedConsumer>(ctx));
+            kafka.TopicEndpoint<InviteCancelledEvent>("chat-service.invite-cancelled", "notification-service",
+                e => e.ConfigureConsumer<InviteCancelledConsumer>(ctx));
+            kafka.TopicEndpoint<InviteExpiredEvent>("chat-service.invite-expired", "notification-service",
+                e => e.ConfigureConsumer<InviteExpiredConsumer>(ctx));
+            kafka.TopicEndpoint<SystemBroadcastSentEvent>("chat-service.system-broadcast-sent", "notification-service",
+                e => e.ConfigureConsumer<SystemBroadcastSentConsumer>(ctx));
+            kafka.TopicEndpoint<GameSessionStartedEvent>("game-service.game-session-started", "notification-service",
+                e => e.ConfigureConsumer<GameSessionStartedConsumer>(ctx));
+            kafka.TopicEndpoint<GameTurnMadeEvent>("game-service.game-turn-made", "notification-service",
+                e => e.ConfigureConsumer<GameTurnMadeConsumer>(ctx));
+            kafka.TopicEndpoint<GameSessionFinishedEvent>("game-service.game-session-finished", "notification-service",
+                e => e.ConfigureConsumer<GameSessionFinishedConsumer>(ctx));
+            kafka.TopicEndpoint<UserBannedEvent>("identity-service.user-banned", "notification-service",
+                e => e.ConfigureConsumer<UserBannedConsumer>(ctx));
+        }));
     });
+
+    // Readiness: PostgreSQL + Kafka.
+    builder.Services.AddHealthChecks()
+        .AddCheck<DatabaseHealthCheck>("postgres")
+        .AddCheck<KafkaHealthCheck>("kafka");
 
     var app = builder.Build();
 
     if (app.Environment.IsDevelopment())
         app.UsePlatformSwagger();
 
-    app.MapGet("/health", () => Results.Ok(new { status = "healthy" }));
-    app.MapGet("/ready", () => Results.Ok(new { status = "ready" }));
     app.MapHub<NotificationsHub>(NotificationsHub.Route);
 
     app.UsePlatformWeb();

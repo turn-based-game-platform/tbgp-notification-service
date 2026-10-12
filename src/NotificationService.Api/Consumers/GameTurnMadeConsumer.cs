@@ -1,13 +1,15 @@
 using MassTransit;
 using Microsoft.AspNetCore.SignalR;
 using Platform.Shared.Contracts.GameService;
+using TurnBasedGame.NotificationService.Api.Deduplication;
 using TurnBasedGame.NotificationService.Api.Hubs;
 
 namespace TurnBasedGame.NotificationService.Api.Consumers;
 
-public sealed class GameTurnMadeConsumer(IHubContext<NotificationsHub> hub) : IConsumer<GameTurnMadeEvent>
+public sealed class GameTurnMadeConsumer(IHubContext<NotificationsHub> hub, IEventDeduplicator deduplicator)
+    : BaseNotificationConsumer<GameTurnMadeEvent>(deduplicator)
 {
-    public async Task Consume(ConsumeContext<GameTurnMadeEvent> context)
+    protected override async Task HandleAsync(ConsumeContext<GameTurnMadeEvent> context)
     {
         var msg = context.Message;
         await hub.Clients.Group($"user:{msg.NextTurnParticipantId}").SendAsync("OnTurnMade", new

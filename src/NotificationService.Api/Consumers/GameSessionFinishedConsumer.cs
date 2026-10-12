@@ -1,13 +1,15 @@
 using MassTransit;
 using Microsoft.AspNetCore.SignalR;
 using Platform.Shared.Contracts.GameService;
+using TurnBasedGame.NotificationService.Api.Deduplication;
 using TurnBasedGame.NotificationService.Api.Hubs;
 
 namespace TurnBasedGame.NotificationService.Api.Consumers;
 
-public sealed class GameSessionFinishedConsumer(IHubContext<NotificationsHub> hub) : IConsumer<GameSessionFinishedEvent>
+public sealed class GameSessionFinishedConsumer(IHubContext<NotificationsHub> hub, IEventDeduplicator deduplicator)
+    : BaseNotificationConsumer<GameSessionFinishedEvent>(deduplicator)
 {
-    public async Task Consume(ConsumeContext<GameSessionFinishedEvent> context)
+    protected override async Task HandleAsync(ConsumeContext<GameSessionFinishedEvent> context)
     {
         var msg = context.Message;
         foreach (var participantId in msg.ParticipantIds)
