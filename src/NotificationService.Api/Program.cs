@@ -43,7 +43,8 @@ try
     builder.Services.AddScoped<IEventDeduplicator, EventDeduplicator>();
 
     // MassTransit Kafka consumers (consumer-only service — no Outbox, no producers).
-    var kafkaServers = builder.Configuration["Kafka:BootstrapServers"] ?? "localhost:9092";
+    var kafkaServers = builder.Configuration["Kafka:BootstrapServers"]
+        ?? throw new InvalidOperationException("Kafka:BootstrapServers is required.");
     builder.Services.AddMassTransit(cfg =>
     {
         cfg.AddConsumer<MessageSentConsumer>();
