@@ -1,7 +1,7 @@
 # tbgp-notification-service — AI Agent Instructions
 
 ## Project Type
-.NET 10 microservice — SignalR hub + Kafka consumers. No business database, no Domain/Application layers.
+.NET 10 microservice — SignalR hub + Kafka consumers. No business domain; a utility PostgreSQL database for delivery deduplication only.
 
 ## Domain Responsibility
 Sole holder of SignalR WebSocket connections to frontend clients. Subscribes to all Kafka integration topics and pushes events to the appropriate user/group via SignalR. No business logic — pure event-to-push mapping.
@@ -10,21 +10,21 @@ Sole holder of SignalR WebSocket connections to frontend clients. Subscribes to 
 - **Runtime:** .NET 10, C# 14
 - **Real-time:** ASP.NET Core SignalR
 - **Messaging:** MassTransit 8.3, Kafka (consumer only, no producer)
+- **Persistence:** EF Core 10 + Npgsql (PostgreSQL) — `processed_events` table for EventId deduplication only
 - **Logging:** Serilog (structured, English-only messages)
-- **Testing:** NUnit 4, FluentAssertions 7, MassTransit TestHarness
+- **Testing:** NUnit 4, FluentAssertions 7, MassTransit TestHarness, Testcontainers (PostgreSQL)
 
 ## Forbidden Patterns
 - **Controllers** — Minimal APIs only
 - **Business logic** — this service does not own any domain; it only relays events
-- **Direct DB access** — no DbContext, no repositories
 - **Kafka producing** — this service only consumes
 - **try/catch in endpoints** — centralized `IExceptionHandler` via `Platform.Shared.Web`
 
 ## Architectural Rules
 - **Single project:** no Domain/Application/Infrastructure layers — just Api with Hub + Consumers
 - **SignalR groups:** `user:{userId}` (personal) and `admin:monitoring` (admin feed)
-- **Idempotency:** deduplicate by `EventId` (in-memory cache or lightweight EF Core table)
-- **Health checks:** `/health` (liveness) + `/ready` (readiness, checks Kafka connectivity)
+- **Idempotency:** deduplicate by `EventId` via `IEventDeduplicator` (PostgreSQL `processed_events`, INSERT ... ON CONFLICT DO NOTHING). Consumers inherit `BaseNotificationConsumer<T>` which guards before/after `HandleAsync`.
+- **Health checks:** `/health` (liveness) + `/ready` (readiness, checks PostgreSQL + Kafka via `KafkaHealthCheck`/`DatabaseHealthCheck`)
 - **Serilog:** `{Timestamp} {Level} {Message} {Properties} {Exception}` format
 
 ## Naming Conventions
