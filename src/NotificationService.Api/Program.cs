@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Platform.Shared.Security;
 using Platform.Shared.Web;
 using Serilog;
 using TurnBasedGame.NotificationService.Api;
@@ -18,6 +19,11 @@ try
     builder.Services.AddEndpointsApiExplorer();
     builder.Services.AddPlatformOpenApi();
     builder.Services.AddPlatformWeb();
+
+    // JWT validation + IUserContext (hub authorizes via the propagated Bearer token).
+    builder.Services.AddPlatformSecurity(
+        builder.Configuration["Auth:Authority"] ?? "http://localhost:5100",
+        builder.Configuration["Auth:Audience"] ?? "turn-based-game-platform");
 
     // SignalR
     builder.Services.AddSignalR();
@@ -41,6 +47,9 @@ try
 
     if (app.Environment.IsDevelopment())
         app.UsePlatformSwagger();
+
+    app.UseAuthentication();
+    app.UseAuthorization();
 
     app.MapHub<NotificationsHub>(NotificationsHub.Route);
 

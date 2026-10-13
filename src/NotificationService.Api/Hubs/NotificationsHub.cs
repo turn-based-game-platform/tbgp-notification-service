@@ -1,32 +1,55 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 
 namespace TurnBasedGame.NotificationService.Api.Hubs;
 
 /// <summary>
 /// Single SignalR hub for all real-time notifications.
-/// Clients join groups: user:{userId} (personal) or admin:monitoring (admin feed).
+/// Group membership is derived from the authenticated token, never from client input:
+/// every authenticated user joins <c>user:{userId}</c>; users with the
+/// <c>platform.admin</c> scope additionally join <c>admin:monitoring</c>.
 /// </summary>
+[Authorize]
 public sealed class NotificationsHub : Hub
 {
     public const string Route = "/hubs/notifications";
 
-    public async Task JoinUserGroup(Guid userId)
+    public override async Task OnConnectedAsync()
     {
-        await Groups.AddToGroupAsync(Context.ConnectionId, $"user:{userId}");
+        var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId is not null)
+        {
+            await Groups.AddToGroupAsync(Context.ConnectionId, $"user:{userId}");
+        }
+
+        if (HasAdminScope())
+        {
+            await Groups.AddToGroupAsync(Context.ConnectionId, "admin:monitoring");
+        }
+
+        await base.OnConnectedAsync();
     }
 
-    public async Task JoinAdminGroup()
+    public override async Task OnDisconnectedAsync(Exception? exception)
     {
-        await Groups.AddToGroupAsync(Context.ConnectionId, "admin:monitoring");
+        var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId is not null)
+        {
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, $"user:{userId}");
+        }
+
+        if (HasAdminScope())
+        {
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, "admin:monitoring");
+        }
+
+        await base.OnDisconnectedAsync(exception);
     }
 
-    public async Task LeaveUserGroup(Guid userId)
+    private bool HasAdminScope()
     {
-        await Groups.RemoveFromGroupAsync(Context.ConnectionId, $"user:{userId}");
-    }
-
-    public async Task LeaveAdminGroup()
-    {
-        await Groups.RemoveFromGroupAsync(Context.ConnectionId, "admin:monitoring");
+        var scope = Context.User?.FindFirst("scope")?.Value;
+        return !string.IsNullOrEmpty(scope) && scope.Split(' ').Contains("platform.admin");
     }
 }
