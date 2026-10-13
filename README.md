@@ -1,11 +1,11 @@
 ﻿# tbgp-notification-service
 
-Real-time notification delivery service for the Turn-Based Game Platform. Holds SignalR WebSocket connections and pushes events from Kafka to connected clients.
+Real-time notification delivery service for the Turn-Based Game Platform. Holds SignalR WebSocket connections and pushes events from RabbitMQ to connected clients.
 
 ## Stack
 - .NET 10, C# 14
 - ASP.NET Core Minimal APIs + SignalR
-- MassTransit 8.3 + Kafka (consumer only)
+- MassTransit 8.3 + RabbitMQ (consumer only)
 - Serilog + OpenTelemetry
 
 ## Build & Run

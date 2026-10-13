@@ -9,7 +9,7 @@ using TurnBasedGame.NotificationService.Api.Hubs;
 namespace TurnBasedGame.NotificationService.Tests;
 
 /// <summary>
-/// Verifies the full consumer path (in-memory bus, no Kafka): publish → dedup guard →
+/// Verifies the full consumer path (in-memory bus, no RabbitMQ): publish → dedup guard →
 /// SignalR push to the correct group and client method.
 /// </summary>
 [TestFixture]
