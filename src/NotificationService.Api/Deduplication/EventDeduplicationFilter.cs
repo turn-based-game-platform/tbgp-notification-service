@@ -5,7 +5,7 @@ namespace TurnBasedGame.NotificationService.Api.Deduplication;
 
 /// <summary>
 /// Consume filter that skips already-processed events (idempotency by EventId).
-/// Applied to every Kafka topic endpoint. If the consumer throws, the event is not
+/// Applied to every receive endpoint. If the consumer throws, the event is not
 /// marked processed, so MassTransit retries re-run the full pipe.
 /// </summary>
 public sealed class EventDeduplicationFilter<T>(IEventDeduplicator deduplicator) : IFilter<ConsumeContext<T>>

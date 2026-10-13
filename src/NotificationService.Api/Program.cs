@@ -35,13 +35,13 @@ try
         options.UseNpgsql(connectionString));
     builder.Services.AddScoped<IEventDeduplicator, EventDeduplicator>();
 
-    // MassTransit Kafka consumers (consumer-only service — no Outbox, no producers).
+    // MassTransit RabbitMQ consumers (consumer-only service — no Outbox, no producers).
     builder.Services.AddNotificationMessaging(builder.Configuration);
 
-    // Readiness: PostgreSQL + Kafka.
+    // Readiness: PostgreSQL + RabbitMQ.
     builder.Services.AddHealthChecks()
         .AddCheck<DatabaseHealthCheck>("postgres")
-        .AddCheck<KafkaHealthCheck>("kafka");
+        .AddCheck<BusHealthCheck>("rabbitmq");
 
     var app = builder.Build();
 
