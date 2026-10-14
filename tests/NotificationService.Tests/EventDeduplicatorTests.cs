@@ -29,7 +29,7 @@ public class EventDeduplicatorTests
             .Options;
 
         _db = new NotificationDbContext(options);
-        await _db.Database.EnsureCreatedAsync();
+        await _db.Database.MigrateAsync();
     }
 
     [OneTimeTearDown]
