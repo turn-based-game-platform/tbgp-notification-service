@@ -15,8 +15,7 @@ public class EventDeduplicatorTests
     [OneTimeSetUp]
     public async Task OneTimeSetUp()
     {
-        _container = new PostgreSqlBuilder()
-            .WithImage("postgres:16-alpine")
+        _container = new PostgreSqlBuilder("postgres:16-alpine")
             .WithDatabase("notification_service")
             .WithUsername("notification_service_user")
             .WithPassword("test")
