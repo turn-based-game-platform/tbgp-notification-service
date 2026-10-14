@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Platform.Shared.Infrastructure.Persistence;
 using Platform.Shared.Security;
 using Platform.Shared.Web;
 using Serilog;
@@ -54,6 +55,10 @@ try
     app.MapHub<NotificationsHub>(NotificationsHub.Route);
 
     app.UsePlatformWeb();
+
+    // Apply EF Core migrations with a PostgreSQL advisory lock (blueprint §8.5).
+    app.ApplyMigrations<NotificationDbContext>();
+
     app.Run();
 }
 catch (Exception ex)
