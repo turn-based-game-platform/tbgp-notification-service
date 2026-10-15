@@ -1,4 +1,4 @@
-﻿# tbgp-notification-service
+# tbgp-notification-service
 
 Real-time notification delivery service for the Turn-Based Game Platform. Holds SignalR WebSocket connections and pushes events from RabbitMQ to connected clients.
 
