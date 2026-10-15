@@ -24,7 +24,8 @@ try
     // JWT validation + IUserContext (hub authorizes via the propagated Bearer token).
     builder.Services.AddPlatformSecurity(
         builder.Configuration["Auth:Authority"] ?? "http://localhost:5100",
-        builder.Configuration["Auth:Audience"] ?? "turn-based-game-platform");
+        builder.Configuration["Auth:Audience"] ?? "turn-based-game-platform",
+        builder.Configuration.GetValue<bool>("Auth:RequireHttpsMetadata"));
 
     // SignalR
     builder.Services.AddSignalR();
@@ -45,6 +46,8 @@ try
         .AddCheck<BusHealthCheck>("rabbitmq");
 
     var app = builder.Build();
+
+    app.UsePlatformRequestLogging();
 
     if (app.Environment.IsDevelopment())
         app.UsePlatformSwagger();
