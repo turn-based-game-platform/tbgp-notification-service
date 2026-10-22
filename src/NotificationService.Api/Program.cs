@@ -50,7 +50,9 @@ try
     app.UsePlatformRequestLogging();
 
     if (app.Environment.IsDevelopment())
+    {
         app.UsePlatformSwagger();
+    }
 
     app.UseAuthentication();
     app.UseAuthorization();
