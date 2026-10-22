@@ -1,0 +1,77 @@
+using Microsoft.EntityFrameworkCore;
+using Platform.Shared.Infrastructure.Persistence;
+using Platform.Shared.Security;
+using Platform.Shared.Web;
+using Serilog;
+using TurnBasedGame.NotificationService.Api;
+using TurnBasedGame.NotificationService.Api.Data;
+using TurnBasedGame.NotificationService.Api.Deduplication;
+using TurnBasedGame.NotificationService.Api.Health;
+using TurnBasedGame.NotificationService.Api.Hubs;
+
+LoggingExtensions.ConfigurePlatformBootstrapLogger();
+
+try
+{
+    var builder = WebApplication.CreateBuilder(args);
+
+    builder.UsePlatformSerilog();
+
+    builder.Services.AddEndpointsApiExplorer();
+    builder.Services.AddPlatformOpenApi();
+    builder.Services.AddPlatformWeb();
+
+    // JWT validation + IUserContext (hub authorizes via the propagated Bearer token).
+    builder.Services.AddPlatformSecurity(
+        builder.Configuration["Auth:Authority"] ?? "http://localhost:5100",
+        builder.Configuration["Auth:Audience"] ?? "turn-based-game-platform",
+        builder.Configuration.GetValue<bool>("Auth:RequireHttpsMetadata"));
+
+    // SignalR
+    builder.Services.AddSignalR();
+
+    // Utility DB for delivery deduplication (spec §2.4).
+    var connectionString = builder.Configuration.GetConnectionString("Default")
+        ?? throw new InvalidOperationException("Connection string 'Default' is required.");
+    builder.Services.AddDbContext<NotificationDbContext>(options =>
+        options.UseNpgsql(connectionString));
+    builder.Services.AddScoped<IEventDeduplicator, EventDeduplicator>();
+
+    // MassTransit RabbitMQ consumers (consumer-only service — no Outbox, no producers).
+    builder.Services.AddNotificationMessaging(builder.Configuration);
+
+    // Readiness: PostgreSQL + RabbitMQ.
+    builder.Services.AddHealthChecks()
+        .AddCheck<DatabaseHealthCheck>("postgres")
+        .AddCheck<BusHealthCheck>("rabbitmq");
+
+    var app = builder.Build();
+
+    app.UsePlatformRequestLogging();
+
+    if (app.Environment.IsDevelopment())
+    {
+        app.UsePlatformSwagger();
+    }
+
+    app.UseAuthentication();
+    app.UseAuthorization();
+
+    app.MapHub<NotificationsHub>(NotificationsHub.Route);
+    app.MapPlatformVersion("notification-service");
+
+    app.UsePlatformWeb();
+
+    // Apply EF Core migrations with a PostgreSQL advisory lock (blueprint §8.5).
+    app.ApplyMigrations<NotificationDbContext>();
+
+    app.Run();
+}
+catch (Exception ex)
+{
+    Log.Fatal(ex, "Application terminated unexpectedly");
+}
+finally
+{
+    Log.CloseAndFlush();
+}
