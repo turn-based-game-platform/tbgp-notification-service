@@ -58,6 +58,7 @@ try
     app.UseAuthorization();
 
     app.MapHub<NotificationsHub>(NotificationsHub.Route);
+    app.MapPlatformVersion("notification-service");
 
     app.UsePlatformWeb();
 
