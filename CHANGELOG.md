@@ -1,0 +1,20 @@
+# Changelog
+
+All notable changes to the Notification Service are documented here.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-10-25
+
+Baseline — the functionally-complete, green service at the start of continuous changelog tracking.
+
+### Added
+
+- **SignalR hub** (`/hubs/notifications`): the sole holder of WebSocket connections to the frontend; no business domain, pure event-to-push mapping (requirement B.1 isolation).
+- **RabbitMQ consumers (consume-only):** push to `user:{userId}` and `admin:monitoring` groups — `OnMessageReceived`, `OnInviteReceived`, `OnInviteStatusChanged`, `OnTurnMade`, `OnSessionStarted`, `OnSessionFinished`, `OnSystemBroadcast`, and `OnAdminFeedUpdated` (admin feed for any of the above).
+- **Idempotent delivery:** deduplicate by `EventId` (`processed_events`, INSERT … ON CONFLICT DO NOTHING) via `IEventDeduplicator`; consumers inherit `BaseNotificationConsumer<T>`.
+- **No REST** beyond `/health` + `/ready` (readiness checks PostgreSQL + RabbitMQ). Utility PostgreSQL DB for dedup only.
+- **Platform conventions:** EF Core 10 + Npgsql (dedup table only), Serilog, MassTransit 8.3 consumer.
