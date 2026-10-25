@@ -1,9 +1,9 @@
 using MassTransit;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Platform.Shared.Contracts.ChatService;
-using Platform.Shared.Contracts.GameService;
-using Platform.Shared.Contracts.IdentityService;
+using TurnBasedGame.Contracts.ChatService;
+using TurnBasedGame.Contracts.GameService;
+using TurnBasedGame.Contracts.IdentityService;
 using TurnBasedGame.NotificationService.Api.Consumers;
 
 namespace TurnBasedGame.NotificationService.Api;

@@ -1,8 +1,8 @@
 using MassTransit;
 using MassTransit.Testing;
 using Microsoft.AspNetCore.SignalR;
-using Platform.Shared.Contracts.GameService;
-using Platform.Shared.Contracts.IdentityService;
+using TurnBasedGame.Contracts.GameService;
+using TurnBasedGame.Contracts.IdentityService;
 using TurnBasedGame.NotificationService.Api.Consumers;
 using TurnBasedGame.NotificationService.Api.Deduplication;
 using TurnBasedGame.NotificationService.Api.Hubs;
