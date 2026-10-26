@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Product integration events now come from the new **`TurnBasedGame.Contracts`** package (moved out of `Platform.Shared.Contracts`); bumped `Platform.Shared.*` to **1.7.0**. Behaviour unchanged; the MassTransit message urn moved to the `TurnBasedGame.Contracts.*` namespace.
+- Bumped `Platform.Shared.*` to **1.8.0** (typed error contract in the shared `IExceptionHandler`; this service relays events and has no HTTP error surface of its own — version bump only).
 
 ## [0.1.0] - 2026-10-25
 
