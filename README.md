@@ -8,12 +8,15 @@ Real-time notification delivery service for the Turn-Based Game Platform. Holds 
 - MassTransit 8.3 + RabbitMQ (consumer only)
 - Serilog + OpenTelemetry
 
+## What it pushes
+Each RabbitMQ integration event is mapped to a SignalR client method on the personal `user:{userId}` group (and mirrored to `admin:monitoring`): new message, invite received / status changed, game started, game state changed (each participant gets **their own** server-filtered view on a turn or an admin rollback), game finished (with the full outcome), system broadcast. Delivery is idempotent (deduplicated by `EventId`).
+
 ## Build & Run
-``bash
+```bash
 dotnet build NotificationService.sln
 dotnet test NotificationService.sln
 dotnet run --project src/NotificationService.Api
-``
+```
 
 ## Endpoints
 | Method | Route | Purpose |
