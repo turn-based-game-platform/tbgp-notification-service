@@ -1,9 +1,10 @@
 using MassTransit;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Platform.Shared.Contracts.ChatService;
-using Platform.Shared.Contracts.GameService;
-using Platform.Shared.Contracts.IdentityService;
+using Platform.Shared.Kernel.Serialization;
+using TurnBasedGame.Contracts.ChatService;
+using TurnBasedGame.Contracts.GameService;
+using TurnBasedGame.Contracts.IdentityService;
 using TurnBasedGame.NotificationService.Api.Consumers;
 
 namespace TurnBasedGame.NotificationService.Api;
@@ -11,8 +12,9 @@ namespace TurnBasedGame.NotificationService.Api;
 public static class MessagingServiceCollectionExtensions
 {
     /// <summary>
-    /// Configures MassTransit with RabbitMQ: 11 consumers across chat, game and
-    /// identity events. Consumer-only service — no Outbox, no producers.
+    /// Configures MassTransit with RabbitMQ: 12 consumers across chat, game and
+    /// identity events. Consumer-only service — no Outbox, no producers (so the bus is wired here
+    /// rather than via <c>AddPlatformMassTransit</c>, which brings the EF outbox).
     /// </summary>
     public static IServiceCollection AddNotificationMessaging(
         this IServiceCollection services,
@@ -32,11 +34,21 @@ public static class MessagingServiceCollectionExtensions
             cfg.AddConsumer<GameSessionStartedConsumer>();
             cfg.AddConsumer<GameTurnMadeConsumer>();
             cfg.AddConsumer<GameSessionFinishedConsumer>();
+            cfg.AddConsumer<GameSessionRolledBackConsumer>();
             cfg.AddConsumer<UserBannedConsumer>();
 
             cfg.UsingRabbitMq((ctx, rabbit) =>
             {
                 rabbit.Host(rabbitMqHost);
+
+                // The bus reads messages with the one platform JSON policy (registered by AddPlatformJson),
+                // the same policy the producers write with.
+                rabbit.ConfigureJsonSerializerOptions(options =>
+                {
+                    (ctx.GetService<PlatformJsonPolicy>() ?? PlatformJsonPolicy.Default).Apply(options);
+                    return options;
+                });
+
                 rabbit.ConfigureEndpoints(ctx);
             });
         });

@@ -1,6 +1,6 @@
 using MassTransit;
 using Microsoft.AspNetCore.SignalR;
-using Platform.Shared.Contracts.ChatService;
+using TurnBasedGame.Contracts.ChatService;
 using TurnBasedGame.NotificationService.Api.Deduplication;
 using TurnBasedGame.NotificationService.Api.Hubs;
 

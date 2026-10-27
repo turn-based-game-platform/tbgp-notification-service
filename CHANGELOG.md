@@ -1,0 +1,47 @@
+# Changelog
+
+All notable changes to the Notification Service are documented here.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.3.0] - 2026-10-27
+
+### Added
+
+- **Rollback push** — new consumer of `game-service.game-session-rolled-back` (12 consumers now): each participant gets `OnGameStateChanged { trigger: "RolledBack", …, view }` with their own view of the restored state.
+
+### Changed
+
+- **Realtime per-player game-state push.** The game-turn consumer now pushes **`OnGameStateChanged { trigger: "TurnMade", gameSessionId, gameType, stepNumber, actedByParticipantId, currentTurnParticipantId, view }`** to each participant's `user:{playerId}` group with that player's own server-filtered view, instead of a single viewless `OnTurnMade` to the next player only. A client handles both triggers by replacing its view. Multi-device is covered — `user:{id}` spans all of a player's connections.
+- `OnSessionStarted` now goes to each participant with their own view of the starting position; `OnSessionFinished` carries the full outcome (`reason` + per-player `results`).
+- **One JSON policy.** The service registers `AddPlatformJson()`; SignalR pushes use it via `AddPlatformJsonProtocol()`, and the (hand-wired, consumer-only) bus now reads with it too — before, the policy did not reach this bus at all.
+
+### Dependencies
+
+- Bumped `TurnBasedGame.Contracts` to **1.1.0** (per-player `Views` on the started / turn-made events, the new rolled-back event, `Reason`/`Results` on the finished event).
+- Bumped `Platform.Shared.*` to **1.9.0** (unified platform JSON policy: the message bus now deserializes with the platform defaults; readers still accept the previous form, so in-flight messages stay readable).
+
+## [0.2.0] - 2026-10-27
+
+### Changed
+
+- Product integration events now come from the new **`TurnBasedGame.Contracts`** package (moved out of `Platform.Shared.Contracts`); bumped `Platform.Shared.*` to **1.7.0**. Behaviour unchanged; the MassTransit message urn moved to the `TurnBasedGame.Contracts.*` namespace.
+
+### Dependencies
+
+- Bumped `Platform.Shared.*` to **1.8.0** (typed error contract in the shared `IExceptionHandler`; this service relays events and has no HTTP error surface of its own — no behavioural change here).
+
+## [0.1.0] - 2026-10-25
+
+Baseline — the functionally-complete, green service at the start of continuous changelog tracking.
+
+### Added
+
+- **SignalR hub** (`/hubs/notifications`): the sole holder of WebSocket connections to the frontend; no business domain, pure event-to-push mapping (requirement B.1 isolation).
+- **RabbitMQ consumers (consume-only):** push to `user:{userId}` and `admin:monitoring` groups — `OnMessageReceived`, `OnInviteReceived`, `OnInviteStatusChanged`, `OnTurnMade`, `OnSessionStarted`, `OnSessionFinished`, `OnSystemBroadcast`, and `OnAdminFeedUpdated` (admin feed for any of the above).
+- **Idempotent delivery:** deduplicate by `EventId` (`processed_events`, INSERT … ON CONFLICT DO NOTHING) via `IEventDeduplicator`; consumers inherit `BaseNotificationConsumer<T>`.
+- **No REST** beyond `/health` + `/ready` (readiness checks PostgreSQL + RabbitMQ). Utility PostgreSQL DB for dedup only.
+- **Platform conventions:** EF Core 10 + Npgsql (dedup table only), Serilog, MassTransit 8.3 consumer.

@@ -12,6 +12,7 @@
     <PackageReference Include="Platform.Shared.Web" />
     <PackageReference Include="Platform.Shared.Security" />
     <PackageReference Include="Platform.Shared.Contracts" />
+    <PackageReference Include="TurnBasedGame.Contracts" />
     <PackageReference Include="Platform.Shared.Messaging" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
