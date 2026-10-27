@@ -45,6 +45,10 @@ Sole holder of SignalR WebSocket connections to frontend clients. Subscribes to 
 | `OnSystemBroadcast` | `chat-service.system-broadcast-sent` | conversation participants |
 | `OnAdminFeedUpdated` | any of the above | `admin:monitoring` |
 
+## Commits & versioning
+- `type(scope): description`, single line, no body, no co-author. Scope = the area in this repo: `hubs`, `consumers`, `deduplication`, `health`, `deps`, `release`.
+- Own SemVer in `<VersionPrefix>` (`Directory.Build.props`) + `CHANGELOG.md` + git tag `vX.Y.Z` when a feature/fix lands; a dependency-only bump goes under `### Dependencies` without a version bump.
+
 ## Build & Test Commands
 ```bash
 dotnet build NotificationService.sln
