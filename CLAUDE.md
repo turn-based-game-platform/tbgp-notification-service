@@ -39,9 +39,9 @@ Sole holder of SignalR WebSocket connections to frontend clients. Subscribes to 
 | `OnMessageReceived` | `chat-service.message-sent` | `user:{recipientId}` |
 | `OnInviteReceived` | `chat-service.invite-created` | `user:{inviteeId}` |
 | `OnInviteStatusChanged` | `chat-service.invite-accepted/declined/cancelled/expired` | `user:{inviterId}`, `user:{inviteeId}` |
-| `OnTurnMade` | `game-service.game-turn-made` | session participants |
-| `OnSessionStarted` | `game-service.game-session-started` | session participants |
-| `OnSessionFinished` | `game-service.game-session-finished` | session participants |
+| `OnGameStateChanged` | `game-service.game-turn-made` (`trigger: TurnMade`), `game-service.game-session-rolled-back` (`trigger: RolledBack`) | each participant `user:{playerId}` — their own per-player view |
+| `OnSessionStarted` | `game-service.game-session-started` | each participant `user:{playerId}` — with their own view of the starting position |
+| `OnSessionFinished` | `game-service.game-session-finished` | session participants (carries the full outcome) |
 | `OnSystemBroadcast` | `chat-service.system-broadcast-sent` | conversation participants |
 | `OnAdminFeedUpdated` | any of the above | `admin:monitoring` |
 

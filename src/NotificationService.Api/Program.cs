@@ -19,6 +19,10 @@ try
 
     builder.Services.AddEndpointsApiExplorer();
     builder.Services.AddPlatformOpenApi();
+
+    // The one platform JSON policy for every channel here — HTTP, the bus and the SignalR pushes (wired
+    // onto the hub protocol below). A central override, if ever needed, goes here and nowhere else.
+    builder.Services.AddPlatformJson();
     builder.Services.AddPlatformWeb();
 
     // JWT validation + IUserContext (hub authorizes via the propagated Bearer token).
@@ -27,8 +31,8 @@ try
         builder.Configuration["Auth:Audience"] ?? "turn-based-game-platform",
         builder.Configuration.GetValue<bool>("Auth:RequireHttpsMetadata"));
 
-    // SignalR
-    builder.Services.AddSignalR();
+    // SignalR — pushes are serialized with the platform JSON policy, same shape as HTTP and the bus.
+    builder.Services.AddSignalR().AddPlatformJsonProtocol();
 
     // Utility DB for delivery deduplication (spec §2.4).
     var connectionString = builder.Configuration.GetConnectionString("Default")

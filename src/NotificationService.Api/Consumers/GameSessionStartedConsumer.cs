@@ -12,13 +12,18 @@ public sealed class GameSessionStartedConsumer(IHubContext<NotificationsHub> hub
     protected override async Task HandleAsync(ConsumeContext<GameSessionStartedEvent> context)
     {
         var msg = context.Message;
-        foreach (var participantId in msg.ParticipantIds)
+
+        // Each participant gets the start together with THEIR OWN view of the starting position (hidden
+        // info already stripped by the game processor), so play can begin without a round-trip.
+        foreach (var v in msg.Views)
         {
-            await hub.Clients.Group($"user:{participantId}").SendAsync("OnSessionStarted", new
+            await hub.Clients.Group($"user:{v.PlayerId}").SendAsync("OnSessionStarted", new
             {
                 msg.GameSessionId,
+                msg.GameType,
                 msg.OriginType,
-                msg.FirstTurnParticipantId
+                msg.FirstTurnParticipantId,
+                v.View
             }, context.CancellationToken);
         }
 
@@ -26,6 +31,7 @@ public sealed class GameSessionStartedConsumer(IHubContext<NotificationsHub> hub
         {
             EventType = "GameSessionStarted",
             msg.GameSessionId,
+            msg.GameType,
             msg.ParticipantIds
         }, context.CancellationToken);
     }

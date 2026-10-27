@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-10-27
+
+### Added
+
+- **Rollback push** — new consumer of `game-service.game-session-rolled-back` (12 consumers now): each participant gets `OnGameStateChanged { trigger: "RolledBack", …, view }` with their own view of the restored state.
+
+### Changed
+
+- **Realtime per-player game-state push.** The game-turn consumer now pushes **`OnGameStateChanged { trigger: "TurnMade", gameSessionId, gameType, stepNumber, actedByParticipantId, currentTurnParticipantId, view }`** to each participant's `user:{playerId}` group with that player's own server-filtered view, instead of a single viewless `OnTurnMade` to the next player only. A client handles both triggers by replacing its view. Multi-device is covered — `user:{id}` spans all of a player's connections.
+- `OnSessionStarted` now goes to each participant with their own view of the starting position; `OnSessionFinished` carries the full outcome (`reason` + per-player `results`).
+- **One JSON policy.** The service registers `AddPlatformJson()`; SignalR pushes use it via `AddPlatformJsonProtocol()`, and the (hand-wired, consumer-only) bus now reads with it too — before, the policy did not reach this bus at all.
+
+### Dependencies
+
+- Bumped `TurnBasedGame.Contracts` to **1.1.0** (per-player `Views` on the started / turn-made events, the new rolled-back event, `Reason`/`Results` on the finished event).
+- Bumped `Platform.Shared.*` to **1.9.0** (unified platform JSON policy: the message bus now deserializes with the platform defaults; readers still accept the previous form, so in-flight messages stay readable).
+
 ## [0.2.0] - 2026-10-27
 
 ### Changed
