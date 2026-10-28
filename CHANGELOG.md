@@ -10,10 +10,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Explicit nulls in the pushes** (`Platform.Shared.*` **1.10.0**): SignalR payloads write a null property as `"field": null` instead of omitting it, matching the HTTP and bus contracts. Clients reading a missing and a null field the same way are unaffected.
+- **One error contract for the frontend** (`Platform.Shared.*` **1.11.0**): every error status this service answers — an unauthenticated hub negotiation (401), a forbidden call (403), an unknown route (404) — carries a problem body with `errorCode` + `traceId`, and the error middleware runs first, so a failure in authentication answers with a problem body, not an empty 500.
+- **The bus is built by the platform's consumer-only entry point** (`AddPlatformMassTransitConsumers`) instead of by hand: consumer retries, configured (`Messaging:Retry`: 1 s, 5 s, 15 s) — a transient failure of a push (SignalR, the deduplication database) is retried instead of moving the event to `_error` at once, and a redelivered event is still skipped by its `EventId`; a consumer logs under the trace of the request that raised the event. **Queue names change** to the platform's namespaced form, as in the other services: a long-lived broker keeps the old queues bound, and they collect every event with no consumer, so delete them once.
+
+### Fixed
+
+- **A crash at startup exited with code 0:** the startup failure was logged and swallowed, so an orchestrator saw a clean exit and would not restart the service. The failure is now rethrown and the process exits with an error.
+
+### Removed
+
+- The unused `EventDeduplicationFilter`: it was never applied to an endpoint (deduplication runs in `BaseNotificationConsumer`), while its comment said it was applied to every one.
 
 ### Dependencies
 
 - Bumped `Platform.Shared.*` to **1.10.0**, then **1.11.0**.
+- Dropped the `Microsoft.Extensions.Diagnostics.HealthChecks` package reference: the ASP.NET Core shared framework already ships it (build warning NU1510).
 
 ## [0.3.0] - 2026-10-27
 
