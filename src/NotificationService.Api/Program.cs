@@ -41,7 +41,8 @@ try
         options.UseNpgsql(connectionString));
     builder.Services.AddScoped<IEventDeduplicator, EventDeduplicator>();
 
-    // MassTransit RabbitMQ consumers (consumer-only service — no Outbox, no producers).
+    // MassTransit RabbitMQ consumers (consumer-only service — no Outbox, no producers) with the retry
+    // policy from Messaging:Retry.
     builder.Services.AddNotificationMessaging(builder.Configuration);
 
     // Readiness: PostgreSQL + RabbitMQ.
@@ -53,6 +54,10 @@ try
 
     app.UsePlatformRequestLogging();
 
+    // The error middleware first, so a failure anywhere below (authentication, the hub negotiation) and
+    // every bodyless error status answer with the platform problem body.
+    app.UsePlatformWeb();
+
     if (app.Environment.IsDevelopment())
     {
         app.UsePlatformSwagger();
@@ -63,8 +68,6 @@ try
 
     app.MapHub<NotificationsHub>(NotificationsHub.Route);
     app.MapPlatformVersion("notification-service");
-
-    app.UsePlatformWeb();
 
     // Apply EF Core migrations with a PostgreSQL advisory lock (blueprint §8.5).
     app.ApplyMigrations<NotificationDbContext>();

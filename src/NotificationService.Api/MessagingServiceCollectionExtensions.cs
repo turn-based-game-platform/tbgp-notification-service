@@ -1,10 +1,7 @@
 using MassTransit;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Platform.Shared.Kernel.Serialization;
-using TurnBasedGame.Contracts.ChatService;
-using TurnBasedGame.Contracts.GameService;
-using TurnBasedGame.Contracts.IdentityService;
+using Platform.Shared.Messaging;
 using TurnBasedGame.NotificationService.Api.Consumers;
 
 namespace TurnBasedGame.NotificationService.Api;
@@ -12,9 +9,10 @@ namespace TurnBasedGame.NotificationService.Api;
 public static class MessagingServiceCollectionExtensions
 {
     /// <summary>
-    /// Configures MassTransit with RabbitMQ: 12 consumers across chat, game and
-    /// identity events. Consumer-only service — no Outbox, no producers (so the bus is wired here
-    /// rather than via <c>AddPlatformMassTransit</c>, which brings the EF outbox).
+    /// Configures MassTransit with RabbitMQ: 12 consumers across chat, game and identity events, through the
+    /// platform's consumer-only entry point — the platform JSON policy, one queue per consumer, the consumer
+    /// retry policy from <c>Messaging:Retry</c> and one trace across the broker. Consumer-only service — no
+    /// outbox, no producers; a redelivered event is skipped by its <c>EventId</c> (<c>processed_events</c>).
     /// </summary>
     public static IServiceCollection AddNotificationMessaging(
         this IServiceCollection services,
@@ -22,7 +20,7 @@ public static class MessagingServiceCollectionExtensions
     {
         var rabbitMqHost = configuration["RabbitMQ:Host"] ?? "localhost";
 
-        services.AddMassTransit(cfg =>
+        return services.AddPlatformMassTransitConsumers(rabbitMqHost, cfg =>
         {
             cfg.AddConsumer<MessageSentConsumer>();
             cfg.AddConsumer<InviteCreatedConsumer>();
@@ -36,23 +34,6 @@ public static class MessagingServiceCollectionExtensions
             cfg.AddConsumer<GameSessionFinishedConsumer>();
             cfg.AddConsumer<GameSessionRolledBackConsumer>();
             cfg.AddConsumer<UserBannedConsumer>();
-
-            cfg.UsingRabbitMq((ctx, rabbit) =>
-            {
-                rabbit.Host(rabbitMqHost);
-
-                // The bus reads messages with the one platform JSON policy (registered by AddPlatformJson),
-                // the same policy the producers write with.
-                rabbit.ConfigureJsonSerializerOptions(options =>
-                {
-                    (ctx.GetService<PlatformJsonPolicy>() ?? PlatformJsonPolicy.Default).Apply(options);
-                    return options;
-                });
-
-                rabbit.ConfigureEndpoints(ctx);
-            });
         });
-
-        return services;
     }
 }
