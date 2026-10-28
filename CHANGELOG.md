@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Explicit nulls in the pushes** (`Platform.Shared.*` **1.10.0**): SignalR payloads write a null property as `"field": null` instead of omitting it, matching the HTTP and bus contracts. Clients reading a missing and a null field the same way are unaffected.
+
+### Dependencies
+
+- Bumped `Platform.Shared.*` to **1.10.0**, then **1.11.0**.
+
 ## [0.3.0] - 2026-10-27
 
 ### Added
