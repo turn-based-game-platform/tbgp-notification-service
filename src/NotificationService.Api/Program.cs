@@ -6,7 +6,6 @@ using Serilog;
 using TurnBasedGame.NotificationService.Api;
 using TurnBasedGame.NotificationService.Api.Data;
 using TurnBasedGame.NotificationService.Api.Deduplication;
-using TurnBasedGame.NotificationService.Api.Health;
 using TurnBasedGame.NotificationService.Api.Hubs;
 
 LoggingExtensions.ConfigurePlatformBootstrapLogger();
@@ -45,10 +44,9 @@ try
     // policy from Messaging:Retry.
     builder.Services.AddNotificationMessaging(builder.Configuration);
 
-    // Readiness: PostgreSQL + RabbitMQ.
-    builder.Services.AddHealthChecks()
-        .AddCheck<DatabaseHealthCheck>("postgres")
-        .AddCheck<BusHealthCheck>("rabbitmq");
+    // Readiness: the platform's database check (the DbContext is registered without AddPlatformDbContext, so
+    // it is added here); the bus check comes with the platform MassTransit registration.
+    builder.Services.AddHealthChecks().AddPlatformDatabaseCheck(connectionString);
 
     var app = builder.Build();
 
@@ -86,3 +84,8 @@ finally
 {
     Log.CloseAndFlush();
 }
+
+/// <summary>
+/// Exposed for integration tests (WebApplicationFactory).
+/// </summary>
+public partial class Program { }
