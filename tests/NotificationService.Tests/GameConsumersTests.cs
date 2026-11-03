@@ -2,6 +2,7 @@ using System.Text.Json;
 using MassTransit;
 using MassTransit.Testing;
 using Microsoft.AspNetCore.SignalR;
+using Platform.Shared.Testing;
 using TurnBasedGame.Contracts.GameService;
 using TurnBasedGame.Contracts.IdentityService;
 using TurnBasedGame.NotificationService.Api.Consumers;
@@ -16,12 +17,14 @@ public class GameConsumersTests
     [Test]
     public async Task GameSessionStarted_ShouldPush_EachParticipantTheirOwnStartingView()
     {
+        TestLog.Arrange("two players and a hub that records each personal group");
         var (p1, p2) = (Guid.CreateVersion7(), Guid.CreateVersion7());
         var routing = new HubRouting(p1, p2);
         await using var provider = Build<GameSessionStartedConsumer>(routing.Hub);
         var harness = provider.GetRequiredService<ITestHarness>();
         await harness.Start();
 
+        TestLog.Act("a game-started event is published, carrying a per-player view");
         await harness.Bus.Publish(new GameSessionStartedEvent
         {
             EventId = Guid.CreateVersion7(),
@@ -36,6 +39,7 @@ public class GameConsumersTests
             Views = Views(p1, p2)
         });
 
+        TestLog.Assert("each personal group received only its own view; the admin feed too");
         Assert.That(await harness.Consumed.Any<GameSessionStartedEvent>(), Is.True);
         await routing.AssertEachGotOnlyTheirOwnView("OnSessionStarted");
         await routing.Admin.Received().SendCoreAsync("OnAdminFeedUpdated", Arg.Any<object?[]>(), Arg.Any<CancellationToken>());
@@ -45,12 +49,14 @@ public class GameConsumersTests
     [Test]
     public async Task GameTurnMade_ShouldPush_EachParticipantTheirOwnView()
     {
+        TestLog.Arrange("two players and a hub that records each personal group");
         var (p1, p2) = (Guid.CreateVersion7(), Guid.CreateVersion7());
         var routing = new HubRouting(p1, p2);
         await using var provider = Build<GameTurnMadeConsumer>(routing.Hub);
         var harness = provider.GetRequiredService<ITestHarness>();
         await harness.Start();
 
+        TestLog.Act("a turn-made event is published, carrying a per-player view");
         await harness.Bus.Publish(new GameTurnMadeEvent
         {
             EventId = Guid.CreateVersion7(),
@@ -65,6 +71,7 @@ public class GameConsumersTests
             Views = Views(p1, p2)
         });
 
+        TestLog.Assert("each personal group received only its own view; the admin feed too");
         Assert.That(await harness.Consumed.Any<GameTurnMadeEvent>(), Is.True);
         // The anti-cheat routing: each personal group receives exactly its own view, never the other's.
         await routing.AssertEachGotOnlyTheirOwnView("OnGameStateChanged", expectedTrigger: "TurnMade");
@@ -75,12 +82,14 @@ public class GameConsumersTests
     [Test]
     public async Task GameSessionRolledBack_ShouldPush_EachParticipantTheirOwnRestoredView()
     {
+        TestLog.Arrange("two players and a hub that records each personal group");
         var (p1, p2) = (Guid.CreateVersion7(), Guid.CreateVersion7());
         var routing = new HubRouting(p1, p2);
         await using var provider = Build<GameSessionRolledBackConsumer>(routing.Hub);
         var harness = provider.GetRequiredService<ITestHarness>();
         await harness.Start();
 
+        TestLog.Act("a rolled-back event is published, carrying each player's restored view");
         await harness.Bus.Publish(new GameSessionRolledBackEvent
         {
             EventId = Guid.CreateVersion7(),
@@ -93,6 +102,7 @@ public class GameConsumersTests
             Views = Views(p1, p2)
         });
 
+        TestLog.Assert("each personal group received only its own restored view; the admin feed too");
         Assert.That(await harness.Consumed.Any<GameSessionRolledBackEvent>(), Is.True);
         // Same client method as a turn — a client handles both by replacing its view.
         await routing.AssertEachGotOnlyTheirOwnView("OnGameStateChanged", expectedTrigger: "RolledBack");
