@@ -10,7 +10,6 @@ using Platform.Shared.Kernel.Serialization;
 using Platform.Shared.Messaging;
 using Platform.Shared.Testing;
 using Platform.Shared.Web;
-using Testcontainers.PostgreSql;
 
 namespace TurnBasedGame.NotificationService.Tests;
 
@@ -23,19 +22,15 @@ namespace TurnBasedGame.NotificationService.Tests;
 [TestFixture]
 public sealed class ReadinessTests
 {
-    private PostgreSqlContainer _postgres = null!;
     private WebApplicationFactory<Program> _factory = null!;
 
     [OneTimeSetUp]
-    public async Task OneTimeSetUp()
+    public void OneTimeSetUp()
     {
-        _postgres = TestPostgres.Builder().Build();
-        await _postgres.StartAsync();
-
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Testing");
-            builder.UseSetting("ConnectionStrings:Default", _postgres.GetConnectionString());
+            builder.UseSetting("ConnectionStrings:Default", SharedTestInfrastructure.ConnectionString);
             builder.UseSetting("RabbitMQ:Host", "localhost");
 
             // No broker runs here, so the bus's connection retries are expected noise.
@@ -49,11 +44,6 @@ public sealed class ReadinessTests
         if (_factory is not null)
         {
             await _factory.DisposeAsync();
-        }
-
-        if (_postgres is not null)
-        {
-            await _postgres.DisposeAsync();
         }
     }
 
