@@ -13,11 +13,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **One error contract for the frontend** (`Platform.Shared.*` **1.11.0**): every error status this service answers — an unauthenticated hub negotiation (401), a forbidden call (403), an unknown route (404) — carries a problem body with `errorCode` + `traceId`, and the error middleware runs first, so a failure in authentication answers with a problem body, not an empty 500.
 - **The bus is built by the platform's consumer-only entry point** (`AddPlatformMassTransitConsumers`) instead of by hand: consumer retries, configured (`Messaging:Retry`: 1 s, 5 s, 15 s) — a transient failure of a push (SignalR, the deduplication database) is retried instead of moving the event to `_error` at once, and a redelivered event is still skipped by its `EventId`; a consumer logs under the trace of the request that raised the event. **Queue names change** to the platform's namespaced form, as in the other services: a long-lived broker keeps the old queues bound, and they collect every event with no consumer, so delete them once.
 - **Readiness on the platform's checks** (`Platform.Shared.*` **1.13.0**): the database is probed with a query on a connection of its own, outside the pool, within 3 seconds; a broker outage is reported `degraded` and the service stays ready — the hub keeps its connections and the consumers resume when the broker is back (the service's own bus check made it unready).
+- **The client's address behind a proxy** is read from `X-Forwarded-For` only when the request comes from a proxy listed in `ForwardedHeaders:KnownProxies` / `ForwardedHeaders:KnownNetworks` (none by default — the header is ignored), so the logs see the player, not the proxy (`Platform.Shared.*` **1.14.0**).
+- **The service does not start without its settings** (`Platform.Shared.*` **1.17.0**): the `Auth` section (the identity provider's absolute address, the audience) and `RabbitMQ:Host` are required — a missing or invalid value stops the start with the key's name, instead of a silent fallback to `localhost` that would reject every token in production.
+- **The service starts only on the platform's database** (`Platform.Shared.*` **1.18.0**): UTF-8, collated by PostgreSQL's built-in `C.UTF-8` provider (PostgreSQL 17+) — otherwise it stops before its migrations, naming what differs. **Reset the local database's volume** (a cluster created with the image's default is collated by libc).
 
 ### Fixed
 
 - **A crash at startup exited with code 0:** the startup failure was logged and swallowed, so an orchestrator saw a clean exit and would not restart the service. The failure is now rethrown and the process exits with an error.
 - **A database that stopped answering held the readiness probe:** the old check ran on the service's own DbContext with no time bound of its own, so `/ready` waited for the driver's timeouts.
+- **A request the client aborted is no longer logged as an error**, and a temporarily unreachable database answers `503 General.ServiceUnavailable` with `Retry-After`, not 500 (`Platform.Shared.*` **1.14.0**).
 
 ### Removed
 
@@ -26,7 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Dependencies
 
-- Bumped `Platform.Shared.*` to **1.10.0**, then **1.11.0**, then **1.13.0**; the readiness test uses `Platform.Shared.Testing` and `Microsoft.AspNetCore.Mvc.Testing`.
+- Bumped `Platform.Shared.*` to **1.10.0**, then **1.11.0**, then **1.13.0**, then **1.19.0**; the readiness test uses `Platform.Shared.Testing` and `Microsoft.AspNetCore.Mvc.Testing`; the tests run on the platform's PostgreSQL 18.3, created as the platform's (they ran on PostgreSQL 16).
 - Dropped the `Microsoft.Extensions.Diagnostics.HealthChecks` package reference: the ASP.NET Core shared framework already ships it (build warning NU1510).
 
 ## [0.3.0] - 2026-10-27

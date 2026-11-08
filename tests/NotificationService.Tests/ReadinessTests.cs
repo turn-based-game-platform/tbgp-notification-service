@@ -28,7 +28,7 @@ public sealed class ReadinessTests
     [OneTimeSetUp]
     public async Task OneTimeSetUp()
     {
-        _postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
+        _postgres = TestPostgres.Builder().Build();
         await _postgres.StartAsync();
 
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>

@@ -18,9 +18,7 @@ public static class MessagingServiceCollectionExtensions
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        var rabbitMqHost = configuration["RabbitMQ:Host"] ?? "localhost";
-
-        return services.AddPlatformMassTransitConsumers(rabbitMqHost, cfg =>
+        return services.AddPlatformMassTransitConsumers(configuration, cfg =>
         {
             cfg.AddConsumer<MessageSentConsumer>();
             cfg.AddConsumer<InviteCreatedConsumer>();

@@ -25,10 +25,7 @@ try
     builder.Services.AddPlatformWeb();
 
     // JWT validation + IUserContext (hub authorizes via the propagated Bearer token).
-    builder.Services.AddPlatformSecurity(
-        builder.Configuration["Auth:Authority"] ?? "http://localhost:5100",
-        builder.Configuration["Auth:Audience"] ?? "turn-based-game-platform",
-        builder.Configuration.GetValue<bool>("Auth:RequireHttpsMetadata"));
+    builder.Services.AddPlatformSecurity(builder.Configuration);
 
     // SignalR — pushes are serialized with the platform JSON policy, same shape as HTTP and the bus.
     builder.Services.AddSignalR().AddPlatformJsonProtocol();

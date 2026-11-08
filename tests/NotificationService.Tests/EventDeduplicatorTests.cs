@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Platform.Shared.Testing;
 using Testcontainers.PostgreSql;
 using TurnBasedGame.NotificationService.Api.Data;
 using TurnBasedGame.NotificationService.Api.Deduplication;
@@ -15,7 +16,7 @@ public class EventDeduplicatorTests
     [OneTimeSetUp]
     public async Task OneTimeSetUp()
     {
-        _container = new PostgreSqlBuilder("postgres:16-alpine")
+        _container = TestPostgres.Builder()
             .WithDatabase("notification_service")
             .WithUsername("notification_service_user")
             .WithPassword("test")
