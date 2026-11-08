@@ -7,6 +7,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging;
 using Platform.Shared.Infrastructure.Persistence;
 using Platform.Shared.Kernel.Serialization;
+using Platform.Shared.Messaging;
 using Platform.Shared.Testing;
 using Platform.Shared.Web;
 using Testcontainers.PostgreSql;
@@ -14,7 +15,7 @@ using Testcontainers.PostgreSql;
 namespace TurnBasedGame.NotificationService.Tests;
 
 /// <summary>
-/// Readiness checks the service's own dependencies — the deduplication database and the bus — and is
+/// Readiness checks the service's own dependencies — the database, the bus and the outbox — and is
 /// anonymous. The host runs against a real PostgreSQL and no broker, so the bus is reported degraded and the
 /// service is still ready: the broker is a soft dependency (the service's own bus check used to make it
 /// unready). Readiness under real outages is proven once, in the platform libraries.
@@ -63,10 +64,11 @@ public sealed class ReadinessTests
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
         var report = await response.Content.ReadFromJsonAsync<ReadinessReport>(PlatformJson.CreateDefault());
-        report!.Checks.Should().HaveCount(2);
+        report!.Checks.Should().HaveCount(3);
         report.Checks.Should().ContainSingle(c => c.Name == DatabaseReadinessCheckExtensions.Name)
             .Which.Status.Should().Be(HealthStatus.Healthy);
         report.Checks.Should().ContainSingle(c => c.Name.StartsWith("masstransit", StringComparison.Ordinal),
             "the bus is checked too — degraded here, with no broker running");
+        report.Checks.Should().ContainSingle(c => c.Name == OutboxReadinessOptions.CheckName);
     }
 }

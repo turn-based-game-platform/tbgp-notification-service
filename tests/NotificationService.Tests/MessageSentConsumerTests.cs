@@ -3,7 +3,6 @@ using MassTransit.Testing;
 using Microsoft.AspNetCore.SignalR;
 using TurnBasedGame.Contracts.ChatService;
 using TurnBasedGame.NotificationService.Api.Consumers;
-using TurnBasedGame.NotificationService.Api.Deduplication;
 using TurnBasedGame.NotificationService.Api.Hubs;
 
 namespace TurnBasedGame.NotificationService.Tests;
@@ -17,7 +16,6 @@ public class MessageSentConsumerTests
         await using var provider = new ServiceCollection()
             .AddMassTransitTestHarness(cfg => cfg.AddConsumer<MessageSentConsumer>())
             .AddSingleton<IHubContext<NotificationsHub>>(Substitute.For<IHubContext<NotificationsHub>>())
-            .AddSingleton<IEventDeduplicator>(Substitute.For<IEventDeduplicator>())
             .BuildServiceProvider(true);
 
         var harness = provider.GetRequiredService<ITestHarness>();

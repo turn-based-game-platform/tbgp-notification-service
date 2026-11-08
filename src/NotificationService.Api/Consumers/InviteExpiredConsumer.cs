@@ -1,15 +1,13 @@
 using MassTransit;
 using Microsoft.AspNetCore.SignalR;
 using TurnBasedGame.Contracts.ChatService;
-using TurnBasedGame.NotificationService.Api.Deduplication;
 using TurnBasedGame.NotificationService.Api.Hubs;
 
 namespace TurnBasedGame.NotificationService.Api.Consumers;
 
-public sealed class InviteExpiredConsumer(IHubContext<NotificationsHub> hub, IEventDeduplicator deduplicator)
-    : BaseNotificationConsumer<InviteExpiredEvent>(deduplicator)
+public sealed class InviteExpiredConsumer(IHubContext<NotificationsHub> hub) : IConsumer<InviteExpiredEvent>
 {
-    protected override async Task HandleAsync(ConsumeContext<InviteExpiredEvent> context)
+    public async Task Consume(ConsumeContext<InviteExpiredEvent> context)
     {
         var msg = context.Message;
         var payload = new

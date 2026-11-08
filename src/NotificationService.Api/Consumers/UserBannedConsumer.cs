@@ -1,15 +1,13 @@
 using MassTransit;
 using Microsoft.AspNetCore.SignalR;
 using TurnBasedGame.Contracts.IdentityService;
-using TurnBasedGame.NotificationService.Api.Deduplication;
 using TurnBasedGame.NotificationService.Api.Hubs;
 
 namespace TurnBasedGame.NotificationService.Api.Consumers;
 
-public sealed class UserBannedConsumer(IHubContext<NotificationsHub> hub, IEventDeduplicator deduplicator)
-    : BaseNotificationConsumer<UserBannedEvent>(deduplicator)
+public sealed class UserBannedConsumer(IHubContext<NotificationsHub> hub) : IConsumer<UserBannedEvent>
 {
-    protected override async Task HandleAsync(ConsumeContext<UserBannedEvent> context)
+    public async Task Consume(ConsumeContext<UserBannedEvent> context)
     {
         var msg = context.Message;
         await hub.Clients.Group($"user:{msg.PlayerId}").SendAsync("OnUserBanned", new

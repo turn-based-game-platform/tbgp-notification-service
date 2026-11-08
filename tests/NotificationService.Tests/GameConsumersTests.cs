@@ -6,7 +6,6 @@ using Platform.Shared.Testing;
 using TurnBasedGame.Contracts.GameService;
 using TurnBasedGame.Contracts.IdentityService;
 using TurnBasedGame.NotificationService.Api.Consumers;
-using TurnBasedGame.NotificationService.Api.Deduplication;
 using TurnBasedGame.NotificationService.Api.Hubs;
 
 namespace TurnBasedGame.NotificationService.Tests;
@@ -164,7 +163,6 @@ public class GameConsumersTests
         => new ServiceCollection()
             .AddMassTransitTestHarness(cfg => cfg.AddConsumer<TConsumer>())
             .AddSingleton(hub)
-            .AddSingleton<IEventDeduplicator>(Substitute.For<IEventDeduplicator>())
             .BuildServiceProvider(true);
 
     // A distinct structured view per player, tagged with its owner, as game-service publishes them.

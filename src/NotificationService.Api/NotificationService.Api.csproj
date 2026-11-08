@@ -9,6 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Platform.Shared.Infrastructure" />
     <PackageReference Include="Platform.Shared.Web" />
     <PackageReference Include="Platform.Shared.Security" />
     <PackageReference Include="Platform.Shared.Contracts" />

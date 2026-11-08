@@ -1,15 +1,13 @@
 using MassTransit;
 using Microsoft.AspNetCore.SignalR;
 using TurnBasedGame.Contracts.GameService;
-using TurnBasedGame.NotificationService.Api.Deduplication;
 using TurnBasedGame.NotificationService.Api.Hubs;
 
 namespace TurnBasedGame.NotificationService.Api.Consumers;
 
-public sealed class GameSessionRolledBackConsumer(IHubContext<NotificationsHub> hub, IEventDeduplicator deduplicator)
-    : BaseNotificationConsumer<GameSessionRolledBackEvent>(deduplicator)
+public sealed class GameSessionRolledBackConsumer(IHubContext<NotificationsHub> hub) : IConsumer<GameSessionRolledBackEvent>
 {
-    protected override async Task HandleAsync(ConsumeContext<GameSessionRolledBackEvent> context)
+    public async Task Consume(ConsumeContext<GameSessionRolledBackEvent> context)
     {
         var msg = context.Message;
 

@@ -1,15 +1,13 @@
 using MassTransit;
 using Microsoft.AspNetCore.SignalR;
 using TurnBasedGame.Contracts.ChatService;
-using TurnBasedGame.NotificationService.Api.Deduplication;
 using TurnBasedGame.NotificationService.Api.Hubs;
 
 namespace TurnBasedGame.NotificationService.Api.Consumers;
 
-public sealed class SystemBroadcastSentConsumer(IHubContext<NotificationsHub> hub, IEventDeduplicator deduplicator)
-    : BaseNotificationConsumer<SystemBroadcastSentEvent>(deduplicator)
+public sealed class SystemBroadcastSentConsumer(IHubContext<NotificationsHub> hub) : IConsumer<SystemBroadcastSentEvent>
 {
-    protected override async Task HandleAsync(ConsumeContext<SystemBroadcastSentEvent> context)
+    public async Task Consume(ConsumeContext<SystemBroadcastSentEvent> context)
     {
         var msg = context.Message;
         await hub.Clients.Group($"user:{msg.ConversationId}").SendAsync("OnSystemBroadcast", new

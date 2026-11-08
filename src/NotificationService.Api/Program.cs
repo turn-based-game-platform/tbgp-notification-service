@@ -1,11 +1,10 @@
-using Microsoft.EntityFrameworkCore;
+using Platform.Shared.Infrastructure;
 using Platform.Shared.Infrastructure.Persistence;
 using Platform.Shared.Security;
 using Platform.Shared.Web;
 using Serilog;
 using TurnBasedGame.NotificationService.Api;
 using TurnBasedGame.NotificationService.Api.Data;
-using TurnBasedGame.NotificationService.Api.Deduplication;
 using TurnBasedGame.NotificationService.Api.Hubs;
 
 LoggingExtensions.ConfigurePlatformBootstrapLogger();
@@ -30,20 +29,14 @@ try
     // SignalR — pushes are serialized with the platform JSON policy, same shape as HTTP and the bus.
     builder.Services.AddSignalR().AddPlatformJsonProtocol();
 
-    // Utility DB for delivery deduplication (spec §2.4).
+    // The database holds only the bus's tables: the inbox that recognises a redelivered event (spec §2.4).
     var connectionString = builder.Configuration.GetConnectionString("Default")
         ?? throw new InvalidOperationException("Connection string 'Default' is required.");
-    builder.Services.AddDbContext<NotificationDbContext>(options =>
-        options.UseNpgsql(connectionString));
-    builder.Services.AddScoped<IEventDeduplicator, EventDeduplicator>();
+    builder.Services.AddPlatformDbContext<NotificationDbContext>(connectionString);
+    builder.Services.AddPlatformInfrastructure();
 
-    // MassTransit RabbitMQ consumers (consumer-only service — no Outbox, no producers) with the retry
-    // policy from Messaging:Retry.
+    // MassTransit RabbitMQ consumers, through the transactional inbox, with the retry policy from Messaging:Retry.
     builder.Services.AddNotificationMessaging(builder.Configuration);
-
-    // Readiness: the platform's database check (the DbContext is registered without AddPlatformDbContext, so
-    // it is added here); the bus check comes with the platform MassTransit registration.
-    builder.Services.AddHealthChecks().AddPlatformDatabaseCheck(connectionString);
 
     var app = builder.Build();
 
