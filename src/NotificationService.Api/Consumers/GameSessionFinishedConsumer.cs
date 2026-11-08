@@ -5,31 +5,32 @@ using TurnBasedGame.NotificationService.Api.Hubs;
 
 namespace TurnBasedGame.NotificationService.Api.Consumers;
 
-public sealed class GameSessionFinishedConsumer(IHubContext<NotificationsHub> hub) : IConsumer<GameSessionFinishedEvent>
+public sealed class GameSessionFinishedConsumer(IHubContext<NotificationsHub, INotificationsClient> hub) : IConsumer<GameSessionFinishedEvent>
 {
     public async Task Consume(ConsumeContext<GameSessionFinishedEvent> context)
     {
         var msg = context.Message;
+
         foreach (var participantId in msg.ParticipantIds)
         {
-            await hub.Clients.Group(NotificationGroups.User(participantId)).SendAsync("OnSessionFinished", new
+            await hub.Clients.Group(NotificationGroups.User(participantId)).OnSessionFinished(new SessionFinishedPush
             {
-                msg.EventId,
-                msg.GameSessionId,
-                msg.FinalStatus,
-                msg.Reason,
-                msg.Results
-            }, context.CancellationToken);
+                EventId = msg.EventId,
+                GameSessionId = msg.GameSessionId,
+                FinalStatus = msg.FinalStatus,
+                Reason = msg.Reason,
+                Results = msg.Results
+            });
         }
 
-        await hub.Clients.Group(NotificationGroups.AdminMonitoring).SendAsync("OnAdminFeedUpdated", new
+        await hub.Clients.Group(NotificationGroups.AdminMonitoring).OnAdminFeedUpdated(new GameSessionFinishedFeedEntry
         {
-            EventType = "GameSessionFinished",
-            msg.EventId,
-            msg.GameSessionId,
-            msg.FinalStatus,
-            msg.Reason,
-            msg.ParticipantIds
-        }, context.CancellationToken);
+            EventType = AdminFeedEventType.GameSessionFinished,
+            EventId = msg.EventId,
+            GameSessionId = msg.GameSessionId,
+            FinalStatus = msg.FinalStatus,
+            Reason = msg.Reason,
+            ParticipantIds = msg.ParticipantIds
+        });
     }
 }

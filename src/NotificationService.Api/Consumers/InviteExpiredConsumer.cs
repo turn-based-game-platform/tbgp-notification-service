@@ -5,29 +5,29 @@ using TurnBasedGame.NotificationService.Api.Hubs;
 
 namespace TurnBasedGame.NotificationService.Api.Consumers;
 
-public sealed class InviteExpiredConsumer(IHubContext<NotificationsHub> hub) : IConsumer<InviteExpiredEvent>
+public sealed class InviteExpiredConsumer(IHubContext<NotificationsHub, INotificationsClient> hub) : IConsumer<InviteExpiredEvent>
 {
     public async Task Consume(ConsumeContext<InviteExpiredEvent> context)
     {
         var msg = context.Message;
-        var payload = new
+        var push = new InviteStatusChangedPush
         {
-            msg.EventId,
-            msg.InviteId,
-            msg.ConversationId,
-            Status = "Expired"
+            EventId = msg.EventId,
+            InviteId = msg.InviteId,
+            ConversationId = msg.ConversationId,
+            Status = InviteStatus.Expired
         };
 
-        await hub.Clients.Group(NotificationGroups.User(msg.InviterId)).SendAsync("OnInviteStatusChanged", payload, context.CancellationToken);
-        await hub.Clients.Group(NotificationGroups.User(msg.InviteeId)).SendAsync("OnInviteStatusChanged", payload, context.CancellationToken);
-        await hub.Clients.Group(NotificationGroups.AdminMonitoring).SendAsync("OnAdminFeedUpdated", new
+        await hub.Clients.Group(NotificationGroups.User(msg.InviterId)).OnInviteStatusChanged(push);
+        await hub.Clients.Group(NotificationGroups.User(msg.InviteeId)).OnInviteStatusChanged(push);
+        await hub.Clients.Group(NotificationGroups.AdminMonitoring).OnAdminFeedUpdated(new InviteFeedEntry
         {
-            EventType = "InviteExpired",
-            msg.EventId,
-            msg.InviteId,
-            msg.ConversationId,
-            msg.InviterId,
-            msg.InviteeId
-        }, context.CancellationToken);
+            EventType = AdminFeedEventType.InviteExpired,
+            EventId = msg.EventId,
+            InviteId = msg.InviteId,
+            ConversationId = msg.ConversationId,
+            InviterId = msg.InviterId,
+            InviteeId = msg.InviteeId
+        });
     }
 }

@@ -15,7 +15,7 @@ public class SystemBroadcastSentConsumerTests
     {
         await using var provider = new ServiceCollection()
             .AddMassTransitTestHarness(cfg => cfg.AddConsumer<SystemBroadcastSentConsumer>())
-            .AddSingleton<IHubContext<NotificationsHub>>(Substitute.For<IHubContext<NotificationsHub>>())
+            .AddSingleton<IHubContext<NotificationsHub, INotificationsClient>>(Substitute.For<IHubContext<NotificationsHub, INotificationsClient>>())
             .BuildServiceProvider(true);
 
         var harness = provider.GetRequiredService<ITestHarness>();

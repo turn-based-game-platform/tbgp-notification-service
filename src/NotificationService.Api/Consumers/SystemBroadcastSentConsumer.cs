@@ -5,7 +5,7 @@ using TurnBasedGame.NotificationService.Api.Hubs;
 
 namespace TurnBasedGame.NotificationService.Api.Consumers;
 
-public sealed class SystemBroadcastSentConsumer(IHubContext<NotificationsHub> hub) : IConsumer<SystemBroadcastSentEvent>
+public sealed class SystemBroadcastSentConsumer(IHubContext<NotificationsHub, INotificationsClient> hub) : IConsumer<SystemBroadcastSentEvent>
 {
     public async Task Consume(ConsumeContext<SystemBroadcastSentEvent> context)
     {
@@ -13,21 +13,21 @@ public sealed class SystemBroadcastSentConsumer(IHubContext<NotificationsHub> hu
 
         // The event does not name the participants yet, so nobody is in this group: players see the message when
         // they next load the chat.
-        await hub.Clients.Group(NotificationGroups.User(msg.ConversationId)).SendAsync("OnSystemBroadcast", new
+        await hub.Clients.Group(NotificationGroups.User(msg.ConversationId)).OnSystemBroadcast(new SystemBroadcastPush
         {
-            msg.EventId,
-            msg.ConversationId,
-            msg.MessageId,
-            msg.BodyPreview
-        }, context.CancellationToken);
+            EventId = msg.EventId,
+            ConversationId = msg.ConversationId,
+            MessageId = msg.MessageId,
+            BodyPreview = msg.BodyPreview
+        });
 
-        await hub.Clients.Group(NotificationGroups.AdminMonitoring).SendAsync("OnAdminFeedUpdated", new
+        await hub.Clients.Group(NotificationGroups.AdminMonitoring).OnAdminFeedUpdated(new SystemBroadcastFeedEntry
         {
-            EventType = "SystemBroadcastSent",
-            msg.EventId,
-            msg.ConversationId,
-            msg.MessageId,
-            msg.IssuedByAdminId
-        }, context.CancellationToken);
+            EventType = AdminFeedEventType.SystemBroadcastSent,
+            EventId = msg.EventId,
+            ConversationId = msg.ConversationId,
+            MessageId = msg.MessageId,
+            IssuedByAdminId = msg.IssuedByAdminId
+        });
     }
 }

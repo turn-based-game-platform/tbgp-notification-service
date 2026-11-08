@@ -5,25 +5,26 @@ using TurnBasedGame.NotificationService.Api.Hubs;
 
 namespace TurnBasedGame.NotificationService.Api.Consumers;
 
-public sealed class UserBannedConsumer(IHubContext<NotificationsHub> hub) : IConsumer<UserBannedEvent>
+public sealed class UserBannedConsumer(IHubContext<NotificationsHub, INotificationsClient> hub) : IConsumer<UserBannedEvent>
 {
     public async Task Consume(ConsumeContext<UserBannedEvent> context)
     {
         var msg = context.Message;
-        await hub.Clients.Group(NotificationGroups.User(msg.PlayerId)).SendAsync("OnUserBanned", new
-        {
-            msg.EventId,
-            msg.PlayerId,
-            msg.Reason
-        }, context.CancellationToken);
 
-        await hub.Clients.Group(NotificationGroups.AdminMonitoring).SendAsync("OnAdminFeedUpdated", new
+        await hub.Clients.Group(NotificationGroups.User(msg.PlayerId)).OnUserBanned(new UserBannedPush
         {
-            EventType = "UserBanned",
-            msg.EventId,
-            msg.PlayerId,
-            msg.Reason,
-            msg.BannedByAdminId
-        }, context.CancellationToken);
+            EventId = msg.EventId,
+            PlayerId = msg.PlayerId,
+            Reason = msg.Reason
+        });
+
+        await hub.Clients.Group(NotificationGroups.AdminMonitoring).OnAdminFeedUpdated(new UserBannedFeedEntry
+        {
+            EventType = AdminFeedEventType.UserBanned,
+            EventId = msg.EventId,
+            PlayerId = msg.PlayerId,
+            Reason = msg.Reason,
+            BannedByAdminId = msg.BannedByAdminId
+        });
     }
 }

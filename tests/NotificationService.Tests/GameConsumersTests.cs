@@ -40,8 +40,8 @@ public class GameConsumersTests
 
         TestLog.Assert("each personal group received only its own view; the admin feed too");
         Assert.That(await harness.Consumed.Any<GameSessionStartedEvent>(), Is.True);
-        await routing.AssertEachGotOnlyTheirOwnView("OnSessionStarted");
-        await routing.Admin.Received().SendCoreAsync("OnAdminFeedUpdated", Arg.Any<object?[]>(), Arg.Any<CancellationToken>());
+        await routing.AssertEachGotOnlyTheirOwnStart();
+        await routing.Admin.Received().OnAdminFeedUpdated(Arg.Any<AdminFeedEntry>());
         await harness.Stop();
     }
 
@@ -73,8 +73,8 @@ public class GameConsumersTests
         TestLog.Assert("each personal group received only its own view; the admin feed too");
         Assert.That(await harness.Consumed.Any<GameTurnMadeEvent>(), Is.True);
         // The anti-cheat routing: each personal group receives exactly its own view, never the other's.
-        await routing.AssertEachGotOnlyTheirOwnView("OnGameStateChanged", expectedTrigger: "TurnMade");
-        await routing.Admin.Received().SendCoreAsync("OnAdminFeedUpdated", Arg.Any<object?[]>(), Arg.Any<CancellationToken>());
+        await routing.AssertEachGotOnlyTheirOwnState(GameStateTrigger.TurnMade);
+        await routing.Admin.Received().OnAdminFeedUpdated(Arg.Any<AdminFeedEntry>());
         await harness.Stop();
     }
 
@@ -104,15 +104,15 @@ public class GameConsumersTests
         TestLog.Assert("each personal group received only its own restored view; the admin feed too");
         Assert.That(await harness.Consumed.Any<GameSessionRolledBackEvent>(), Is.True);
         // Same client method as a turn — a client handles both by replacing its view.
-        await routing.AssertEachGotOnlyTheirOwnView("OnGameStateChanged", expectedTrigger: "RolledBack");
-        await routing.Admin.Received().SendCoreAsync("OnAdminFeedUpdated", Arg.Any<object?[]>(), Arg.Any<CancellationToken>());
+        await routing.AssertEachGotOnlyTheirOwnState(GameStateTrigger.RolledBack);
+        await routing.Admin.Received().OnAdminFeedUpdated(Arg.Any<AdminFeedEntry>());
         await harness.Stop();
     }
 
     [Test]
     public async Task Should_consume_GameSessionFinishedEvent()
     {
-        await using var provider = Build<GameSessionFinishedConsumer>(Substitute.For<IHubContext<NotificationsHub>>());
+        await using var provider = Build<GameSessionFinishedConsumer>(Substitute.For<IHubContext<NotificationsHub, INotificationsClient>>());
         var harness = provider.GetRequiredService<ITestHarness>();
         await harness.Start();
 
@@ -141,7 +141,7 @@ public class GameConsumersTests
     [Test]
     public async Task Should_consume_UserBannedEvent()
     {
-        await using var provider = Build<UserBannedConsumer>(Substitute.For<IHubContext<NotificationsHub>>());
+        await using var provider = Build<UserBannedConsumer>(Substitute.For<IHubContext<NotificationsHub, INotificationsClient>>());
         var harness = provider.GetRequiredService<ITestHarness>();
         await harness.Start();
 
@@ -159,7 +159,7 @@ public class GameConsumersTests
         await harness.Stop();
     }
 
-    private static ServiceProvider Build<TConsumer>(IHubContext<NotificationsHub> hub) where TConsumer : class, IConsumer
+    private static ServiceProvider Build<TConsumer>(IHubContext<NotificationsHub, INotificationsClient> hub) where TConsumer : class, IConsumer
         => new ServiceCollection()
             .AddMassTransitTestHarness(cfg => cfg.AddConsumer<TConsumer>())
             .AddSingleton(hub)
@@ -172,37 +172,39 @@ public class GameConsumersTests
         new GameParticipantView(p2, JsonSerializer.SerializeToElement(new { owner = p2 }))
     ];
 
-    /// <summary>A hub whose personal groups (and the admin feed) are separate recording proxies.</summary>
+    /// <summary>A hub whose personal groups (and the admin feed) are separate recording clients.</summary>
     private sealed class HubRouting
     {
         private readonly Guid _p1;
         private readonly Guid _p2;
-        private readonly IClientProxy _p1Proxy = Substitute.For<IClientProxy>();
-        private readonly IClientProxy _p2Proxy = Substitute.For<IClientProxy>();
+        private readonly INotificationsClient _p1Client = Substitute.For<INotificationsClient>();
+        private readonly INotificationsClient _p2Client = Substitute.For<INotificationsClient>();
 
         public HubRouting(Guid p1, Guid p2)
         {
             (_p1, _p2) = (p1, p2);
-            Hub.Clients.Group($"user:{p1}").Returns(_p1Proxy);
-            Hub.Clients.Group($"user:{p2}").Returns(_p2Proxy);
+            Hub.Clients.Group($"user:{p1}").Returns(_p1Client);
+            Hub.Clients.Group($"user:{p2}").Returns(_p2Client);
             Hub.Clients.Group("admin:monitoring").Returns(Admin);
         }
 
-        public IHubContext<NotificationsHub> Hub { get; } = Substitute.For<IHubContext<NotificationsHub>>();
-        public IClientProxy Admin { get; } = Substitute.For<IClientProxy>();
+        public IHubContext<NotificationsHub, INotificationsClient> Hub { get; } = Substitute.For<IHubContext<NotificationsHub, INotificationsClient>>();
+        public INotificationsClient Admin { get; } = Substitute.For<INotificationsClient>();
 
-        public async Task AssertEachGotOnlyTheirOwnView(string method, string? expectedTrigger = null)
+        public async Task AssertEachGotOnlyTheirOwnStart()
         {
-            await _p1Proxy.Received(1).SendCoreAsync(method,
-                Arg.Is<object?[]>(args => Owner(args) == _p1 && Trigger(args) == expectedTrigger), Arg.Any<CancellationToken>());
-            await _p2Proxy.Received(1).SendCoreAsync(method,
-                Arg.Is<object?[]>(args => Owner(args) == _p2 && Trigger(args) == expectedTrigger), Arg.Any<CancellationToken>());
+            await _p1Client.Received(1).OnSessionStarted(Arg.Is<SessionStartedPush>(push => Owner(push.View) == _p1));
+            await _p2Client.Received(1).OnSessionStarted(Arg.Is<SessionStartedPush>(push => Owner(push.View) == _p2));
         }
 
-        private static Guid Owner(object?[] args)
-            => JsonSerializer.SerializeToElement(args[0]).GetProperty("View").GetProperty("owner").GetGuid();
+        public async Task AssertEachGotOnlyTheirOwnState(GameStateTrigger trigger)
+        {
+            await _p1Client.Received(1).OnGameStateChanged(
+                Arg.Is<GameStateChangedPush>(push => Owner(push.View) == _p1 && push.Trigger == trigger));
+            await _p2Client.Received(1).OnGameStateChanged(
+                Arg.Is<GameStateChangedPush>(push => Owner(push.View) == _p2 && push.Trigger == trigger));
+        }
 
-        private static string? Trigger(object?[] args)
-            => JsonSerializer.SerializeToElement(args[0]).TryGetProperty("Trigger", out var trigger) ? trigger.GetString() : null;
+        private static Guid Owner(JsonElement view) => view.GetProperty("owner").GetGuid();
     }
 }

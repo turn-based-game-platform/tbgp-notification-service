@@ -5,7 +5,7 @@ using TurnBasedGame.NotificationService.Api.Hubs;
 
 namespace TurnBasedGame.NotificationService.Api.Consumers;
 
-public sealed class GameSessionStartedConsumer(IHubContext<NotificationsHub> hub) : IConsumer<GameSessionStartedEvent>
+public sealed class GameSessionStartedConsumer(IHubContext<NotificationsHub, INotificationsClient> hub) : IConsumer<GameSessionStartedEvent>
 {
     public async Task Consume(ConsumeContext<GameSessionStartedEvent> context)
     {
@@ -15,24 +15,24 @@ public sealed class GameSessionStartedConsumer(IHubContext<NotificationsHub> hub
         // info already stripped by the game processor), so play can begin without a round-trip.
         foreach (var v in msg.Views)
         {
-            await hub.Clients.Group(NotificationGroups.User(v.PlayerId)).SendAsync("OnSessionStarted", new
+            await hub.Clients.Group(NotificationGroups.User(v.PlayerId)).OnSessionStarted(new SessionStartedPush
             {
-                msg.EventId,
-                msg.GameSessionId,
-                msg.GameType,
-                msg.OriginType,
-                msg.FirstTurnParticipantId,
-                v.View
-            }, context.CancellationToken);
+                EventId = msg.EventId,
+                GameSessionId = msg.GameSessionId,
+                GameType = msg.GameType,
+                OriginType = msg.OriginType,
+                FirstTurnParticipantId = msg.FirstTurnParticipantId,
+                View = v.View
+            });
         }
 
-        await hub.Clients.Group(NotificationGroups.AdminMonitoring).SendAsync("OnAdminFeedUpdated", new
+        await hub.Clients.Group(NotificationGroups.AdminMonitoring).OnAdminFeedUpdated(new GameSessionStartedFeedEntry
         {
-            EventType = "GameSessionStarted",
-            msg.EventId,
-            msg.GameSessionId,
-            msg.GameType,
-            msg.ParticipantIds
-        }, context.CancellationToken);
+            EventType = AdminFeedEventType.GameSessionStarted,
+            EventId = msg.EventId,
+            GameSessionId = msg.GameSessionId,
+            GameType = msg.GameType,
+            ParticipantIds = msg.ParticipantIds
+        });
     }
 }

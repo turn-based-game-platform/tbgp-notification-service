@@ -22,9 +22,9 @@ public sealed class PushEventIdTests
     [TestCaseSource(nameof(EveryEvent))]
     public async Task EveryPush_ShouldCarryTheIdOfItsEvent(IntegrationEvent integrationEvent)
     {
-        var hub = Substitute.For<IHubContext<NotificationsHub>>();
-        var group = Substitute.For<IClientProxy>();
-        hub.Clients.Group(Arg.Any<string>()).Returns(group);
+        var hub = Substitute.For<IHubContext<NotificationsHub, INotificationsClient>>();
+        var client = Substitute.For<INotificationsClient>();
+        hub.Clients.Group(Arg.Any<string>()).Returns(client);
         await using var provider = new ServiceCollection()
             .AddMassTransitTestHarness(cfg => cfg.AddConsumers(typeof(MessageSentConsumer).Assembly))
             .AddSingleton(hub)
@@ -36,11 +36,9 @@ public sealed class PushEventIdTests
         await harness.Bus.Publish((object)integrationEvent);
 
         Assert.That(await harness.Consumed.Any(), Is.True);
-        var pushes = group.ReceivedCalls()
-            .Select(call => JsonSerializer.SerializeToElement(((object?[])call.GetArguments()[1]!)[0]))
-            .ToList();
+        var pushes = client.ReceivedCalls().Select(call => (Push)call.GetArguments()[0]!).ToList();
         pushes.Should().HaveCountGreaterThan(1, "the player's push and the admin feed");
-        pushes.Should().OnlyContain(push => push.GetProperty("EventId").GetGuid() == integrationEvent.EventId);
+        pushes.Should().OnlyContain(push => push.EventId == integrationEvent.EventId);
         await harness.Stop();
     }
 

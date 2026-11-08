@@ -5,7 +5,7 @@ using TurnBasedGame.NotificationService.Api.Hubs;
 
 namespace TurnBasedGame.NotificationService.Api.Consumers;
 
-public sealed class GameTurnMadeConsumer(IHubContext<NotificationsHub> hub) : IConsumer<GameTurnMadeEvent>
+public sealed class GameTurnMadeConsumer(IHubContext<NotificationsHub, INotificationsClient> hub) : IConsumer<GameTurnMadeEvent>
 {
     public async Task Consume(ConsumeContext<GameTurnMadeEvent> context)
     {
@@ -17,27 +17,27 @@ public sealed class GameTurnMadeConsumer(IHubContext<NotificationsHub> hub) : IC
         // game's view type. Multi-device: user:{id} spans all of a player's connections.
         foreach (var v in msg.Views)
         {
-            await hub.Clients.Group(NotificationGroups.User(v.PlayerId)).SendAsync("OnGameStateChanged", new
+            await hub.Clients.Group(NotificationGroups.User(v.PlayerId)).OnGameStateChanged(new GameStateChangedPush
             {
-                Trigger = "TurnMade",
-                msg.EventId,
-                msg.GameSessionId,
-                msg.GameType,
-                msg.StepNumber,
-                msg.ActedByParticipantId,
+                EventId = msg.EventId,
+                Trigger = GameStateTrigger.TurnMade,
+                GameSessionId = msg.GameSessionId,
+                GameType = msg.GameType,
+                StepNumber = msg.StepNumber,
+                ActedByParticipantId = msg.ActedByParticipantId,
                 CurrentTurnParticipantId = msg.NextTurnParticipantId,
-                v.View
-            }, context.CancellationToken);
+                View = v.View
+            });
         }
 
-        await hub.Clients.Group(NotificationGroups.AdminMonitoring).SendAsync("OnAdminFeedUpdated", new
+        await hub.Clients.Group(NotificationGroups.AdminMonitoring).OnAdminFeedUpdated(new GameTurnMadeFeedEntry
         {
-            EventType = "GameTurnMade",
-            msg.EventId,
-            msg.GameSessionId,
-            msg.StepNumber,
-            msg.ActedByParticipantId,
-            msg.Action
-        }, context.CancellationToken);
+            EventType = AdminFeedEventType.GameTurnMade,
+            EventId = msg.EventId,
+            GameSessionId = msg.GameSessionId,
+            StepNumber = msg.StepNumber,
+            ActedByParticipantId = msg.ActedByParticipantId,
+            Action = msg.Action
+        });
     }
 }

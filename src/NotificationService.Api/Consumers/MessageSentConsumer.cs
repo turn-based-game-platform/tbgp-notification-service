@@ -5,29 +5,30 @@ using TurnBasedGame.NotificationService.Api.Hubs;
 
 namespace TurnBasedGame.NotificationService.Api.Consumers;
 
-public sealed class MessageSentConsumer(IHubContext<NotificationsHub> hub) : IConsumer<MessageSentEvent>
+public sealed class MessageSentConsumer(IHubContext<NotificationsHub, INotificationsClient> hub) : IConsumer<MessageSentEvent>
 {
     public async Task Consume(ConsumeContext<MessageSentEvent> context)
     {
         var msg = context.Message;
-        await hub.Clients.Group(NotificationGroups.User(msg.RecipientId)).SendAsync("OnMessageReceived", new
-        {
-            msg.EventId,
-            msg.ConversationId,
-            msg.MessageId,
-            msg.SenderId,
-            msg.BodyPreview,
-            msg.SentAtUtc
-        }, context.CancellationToken);
 
-        await hub.Clients.Group(NotificationGroups.AdminMonitoring).SendAsync("OnAdminFeedUpdated", new
+        await hub.Clients.Group(NotificationGroups.User(msg.RecipientId)).OnMessageReceived(new MessageReceivedPush
         {
-            EventType = "MessageSent",
-            msg.EventId,
-            msg.ConversationId,
-            msg.MessageId,
-            msg.SenderId,
-            msg.RecipientId
-        }, context.CancellationToken);
+            EventId = msg.EventId,
+            ConversationId = msg.ConversationId,
+            MessageId = msg.MessageId,
+            SenderId = msg.SenderId,
+            BodyPreview = msg.BodyPreview,
+            SentAtUtc = msg.SentAtUtc
+        });
+
+        await hub.Clients.Group(NotificationGroups.AdminMonitoring).OnAdminFeedUpdated(new MessageSentFeedEntry
+        {
+            EventType = AdminFeedEventType.MessageSent,
+            EventId = msg.EventId,
+            ConversationId = msg.ConversationId,
+            MessageId = msg.MessageId,
+            SenderId = msg.SenderId,
+            RecipientId = msg.RecipientId
+        });
     }
 }

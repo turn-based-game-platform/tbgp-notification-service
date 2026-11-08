@@ -12,7 +12,7 @@ namespace TurnBasedGame.NotificationService.Api.Hubs;
 /// <c>platform.admin</c> scope additionally join <c>admin:monitoring</c>.
 /// </summary>
 [Authorize]
-public sealed class NotificationsHub : Hub
+public sealed class NotificationsHub : Hub<INotificationsClient>
 {
     public const string Route = "/hubs/notifications";
 

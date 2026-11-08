@@ -23,7 +23,7 @@ public sealed class RedeliveredEventTests
     // How long a second push would take to arrive if it were going to; the broker round trip is milliseconds.
     private static readonly TimeSpan StrayPushWindow = TimeSpan.FromSeconds(2);
 
-    private readonly IHubContext<NotificationsHub> _hub = Substitute.For<IHubContext<NotificationsHub>>();
+    private readonly IHubContext<NotificationsHub, INotificationsClient> _hub = Substitute.For<IHubContext<NotificationsHub, INotificationsClient>>();
     private RabbitMqContainer _rabbitMq = null!;
     private WebApplicationFactory<Program> _factory = null!;
 
@@ -100,15 +100,15 @@ public sealed class RedeliveredEventTests
         (await Eventually.TrueAsync(() => Pushes(group) == 2)).Should().BeTrue();
     }
 
-    private IClientProxy PersonalGroupOf(Guid playerId)
+    private INotificationsClient PersonalGroupOf(Guid playerId)
     {
-        var group = Substitute.For<IClientProxy>();
+        var group = Substitute.For<INotificationsClient>();
         _hub.Clients.Group($"user:{playerId}").Returns(group);
         return group;
     }
 
-    private static int Pushes(IClientProxy group)
-        => group.ReceivedCalls().Count(call => call.GetArguments()[0] is "OnMessageReceived");
+    private static int Pushes(INotificationsClient group)
+        => group.ReceivedCalls().Count(call => call.GetMethodInfo().Name == nameof(INotificationsClient.OnMessageReceived));
 
     private static MessageSentEvent MessageSentTo(Guid recipient) => new()
     {

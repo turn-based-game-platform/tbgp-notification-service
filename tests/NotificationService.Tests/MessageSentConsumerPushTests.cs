@@ -17,11 +17,12 @@ public class MessageSentConsumerPushTests
     [Test]
     public async Task MessageSent_ShouldPushToRecipientGroup_AndAdminFeed()
     {
-        var hubContext = Substitute.For<IHubContext<NotificationsHub>>();
-        var clients = Substitute.For<IHubClients>();
-        var proxy = Substitute.For<IClientProxy>();
-        hubContext.Clients.Returns(clients);
-        clients.Group(Arg.Any<string>()).Returns(proxy);
+        var recipientId = Guid.CreateVersion7();
+        var hubContext = Substitute.For<IHubContext<NotificationsHub, INotificationsClient>>();
+        var recipient = Substitute.For<INotificationsClient>();
+        var adminFeed = Substitute.For<INotificationsClient>();
+        hubContext.Clients.Group($"user:{recipientId}").Returns(recipient);
+        hubContext.Clients.Group("admin:monitoring").Returns(adminFeed);
 
         await using var provider = new ServiceCollection()
             .AddMassTransitTestHarness(cfg => cfg.AddConsumer<MessageSentConsumer>())
@@ -31,7 +32,6 @@ public class MessageSentConsumerPushTests
         var harness = provider.GetRequiredService<ITestHarness>();
         await harness.Start();
 
-        var recipientId = Guid.CreateVersion7();
         await harness.Bus.Publish(new MessageSentEvent
         {
             EventId = Guid.CreateVersion7(),
@@ -48,12 +48,11 @@ public class MessageSentConsumerPushTests
         Assert.That(await harness.Consumed.Any<MessageSentEvent>(), Is.True);
 
         // Push to the recipient's personal group.
-        clients.Received(1).Group($"user:{recipientId}");
-        await proxy.Received(1).SendCoreAsync("OnMessageReceived", Arg.Any<object[]>(), Arg.Any<CancellationToken>());
+        await recipient.Received(1).OnMessageReceived(Arg.Is<MessageReceivedPush>(push => push.BodyPreview == "Hello!"));
 
         // Admin monitoring feed.
-        clients.Received(1).Group("admin:monitoring");
-        await proxy.Received(1).SendCoreAsync("OnAdminFeedUpdated", Arg.Any<object[]>(), Arg.Any<CancellationToken>());
+        await adminFeed.Received(1).OnAdminFeedUpdated(
+            Arg.Is<AdminFeedEntry>(entry => entry.EventType == AdminFeedEventType.MessageSent));
 
         await harness.Stop();
     }
