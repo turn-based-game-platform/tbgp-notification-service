@@ -31,7 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Dependencies
 
-- Bumped `Platform.Shared.*` to **1.10.0**, then **1.11.0**, then **1.13.0**, then **1.19.0**, then **1.20.0** (no request of this service carries an enum); the readiness test uses `Platform.Shared.Testing` and `Microsoft.AspNetCore.Mvc.Testing`; the tests run on the platform's PostgreSQL 18.3, created as the platform's (they ran on PostgreSQL 16).
+- Bumped `Platform.Shared.*` to **1.10.0**, then **1.11.0**, then **1.13.0**, then **1.19.0**, then **1.20.0** (no request of this service carries an enum); the readiness test uses `Platform.Shared.Testing` and `Microsoft.AspNetCore.Mvc.Testing`; the tests run on the platform's PostgreSQL 18.3, created as the platform's (they ran on PostgreSQL 16), and on its RabbitMQ 4.3 where a real broker matters.
 - Dropped the `Microsoft.Extensions.Diagnostics.HealthChecks` package reference: the ASP.NET Core shared framework already ships it (build warning NU1510).
 
 ## [0.3.0] - 2026-10-27
