@@ -18,8 +18,8 @@ public sealed class InviteAcceptedConsumer(IHubContext<NotificationsHub, INotifi
             Status = InviteStatus.Accepted
         };
 
-        await hub.Clients.Group(NotificationGroups.User(msg.InviterId)).OnInviteStatusChanged(push);
-        await hub.Clients.Group(NotificationGroups.User(msg.InviteeId)).OnInviteStatusChanged(push);
+        await hub.Clients.Group(NotificationGroups.User(msg.InviterId)).OnInviteStatusChanged(push, context.CancellationToken);
+        await hub.Clients.Group(NotificationGroups.User(msg.InviteeId)).OnInviteStatusChanged(push, context.CancellationToken);
         await hub.Clients.Group(NotificationGroups.AdminMonitoring).OnAdminFeedUpdated(new InviteFeedEntry
         {
             EventType = AdminFeedEventType.InviteAccepted,
@@ -28,6 +28,6 @@ public sealed class InviteAcceptedConsumer(IHubContext<NotificationsHub, INotifi
             ConversationId = msg.ConversationId,
             InviterId = msg.InviterId,
             InviteeId = msg.InviteeId
-        });
+        }, context.CancellationToken);
     }
 }

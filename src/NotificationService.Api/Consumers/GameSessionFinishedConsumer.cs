@@ -20,7 +20,7 @@ public sealed class GameSessionFinishedConsumer(IHubContext<NotificationsHub, IN
                 FinalStatus = msg.FinalStatus,
                 Reason = msg.Reason,
                 Results = msg.Results
-            });
+            }, context.CancellationToken);
         }
 
         await hub.Clients.Group(NotificationGroups.AdminMonitoring).OnAdminFeedUpdated(new GameSessionFinishedFeedEntry
@@ -31,6 +31,6 @@ public sealed class GameSessionFinishedConsumer(IHubContext<NotificationsHub, IN
             FinalStatus = msg.FinalStatus,
             Reason = msg.Reason,
             ParticipantIds = msg.ParticipantIds
-        });
+        }, context.CancellationToken);
     }
 }

@@ -41,7 +41,7 @@ public class GameConsumersTests
         TestLog.Assert("each personal group received only its own view; the admin feed too");
         Assert.That(await harness.Consumed.Any<GameSessionStartedEvent>(), Is.True);
         await routing.AssertEachGotOnlyTheirOwnStart();
-        await routing.Admin.Received().OnAdminFeedUpdated(Arg.Any<AdminFeedEntry>());
+        await routing.Admin.Received().OnAdminFeedUpdated(Arg.Any<AdminFeedEntry>(), Arg.Any<CancellationToken>());
         await harness.Stop();
     }
 
@@ -74,7 +74,7 @@ public class GameConsumersTests
         Assert.That(await harness.Consumed.Any<GameTurnMadeEvent>(), Is.True);
         // The anti-cheat routing: each personal group receives exactly its own view, never the other's.
         await routing.AssertEachGotOnlyTheirOwnState(GameStateTrigger.TurnMade);
-        await routing.Admin.Received().OnAdminFeedUpdated(Arg.Any<AdminFeedEntry>());
+        await routing.Admin.Received().OnAdminFeedUpdated(Arg.Any<AdminFeedEntry>(), Arg.Any<CancellationToken>());
         await harness.Stop();
     }
 
@@ -105,7 +105,7 @@ public class GameConsumersTests
         Assert.That(await harness.Consumed.Any<GameSessionRolledBackEvent>(), Is.True);
         // Same client method as a turn — a client handles both by replacing its view.
         await routing.AssertEachGotOnlyTheirOwnState(GameStateTrigger.RolledBack);
-        await routing.Admin.Received().OnAdminFeedUpdated(Arg.Any<AdminFeedEntry>());
+        await routing.Admin.Received().OnAdminFeedUpdated(Arg.Any<AdminFeedEntry>(), Arg.Any<CancellationToken>());
         await harness.Stop();
     }
 
@@ -193,16 +193,18 @@ public class GameConsumersTests
 
         public async Task AssertEachGotOnlyTheirOwnStart()
         {
-            await _p1Client.Received(1).OnSessionStarted(Arg.Is<SessionStartedPush>(push => Owner(push.View) == _p1));
-            await _p2Client.Received(1).OnSessionStarted(Arg.Is<SessionStartedPush>(push => Owner(push.View) == _p2));
+            await _p1Client.Received(1).OnSessionStarted(
+                Arg.Is<SessionStartedPush>(push => Owner(push.View) == _p1), Arg.Any<CancellationToken>());
+            await _p2Client.Received(1).OnSessionStarted(
+                Arg.Is<SessionStartedPush>(push => Owner(push.View) == _p2), Arg.Any<CancellationToken>());
         }
 
         public async Task AssertEachGotOnlyTheirOwnState(GameStateTrigger trigger)
         {
             await _p1Client.Received(1).OnGameStateChanged(
-                Arg.Is<GameStateChangedPush>(push => Owner(push.View) == _p1 && push.Trigger == trigger));
+                Arg.Is<GameStateChangedPush>(push => Owner(push.View) == _p1 && push.Trigger == trigger), Arg.Any<CancellationToken>());
             await _p2Client.Received(1).OnGameStateChanged(
-                Arg.Is<GameStateChangedPush>(push => Owner(push.View) == _p2 && push.Trigger == trigger));
+                Arg.Is<GameStateChangedPush>(push => Owner(push.View) == _p2 && push.Trigger == trigger), Arg.Any<CancellationToken>());
         }
 
         private static Guid Owner(JsonElement view) => view.GetProperty("owner").GetGuid();

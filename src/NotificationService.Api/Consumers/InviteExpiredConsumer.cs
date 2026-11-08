@@ -18,8 +18,8 @@ public sealed class InviteExpiredConsumer(IHubContext<NotificationsHub, INotific
             Status = InviteStatus.Expired
         };
 
-        await hub.Clients.Group(NotificationGroups.User(msg.InviterId)).OnInviteStatusChanged(push);
-        await hub.Clients.Group(NotificationGroups.User(msg.InviteeId)).OnInviteStatusChanged(push);
+        await hub.Clients.Group(NotificationGroups.User(msg.InviterId)).OnInviteStatusChanged(push, context.CancellationToken);
+        await hub.Clients.Group(NotificationGroups.User(msg.InviteeId)).OnInviteStatusChanged(push, context.CancellationToken);
         await hub.Clients.Group(NotificationGroups.AdminMonitoring).OnAdminFeedUpdated(new InviteFeedEntry
         {
             EventType = AdminFeedEventType.InviteExpired,
@@ -28,6 +28,6 @@ public sealed class InviteExpiredConsumer(IHubContext<NotificationsHub, INotific
             ConversationId = msg.ConversationId,
             InviterId = msg.InviterId,
             InviteeId = msg.InviteeId
-        });
+        }, context.CancellationToken);
     }
 }

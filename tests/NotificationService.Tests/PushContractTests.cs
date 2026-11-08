@@ -31,6 +31,36 @@ public sealed class PushContractTests
     }
 
     [Test]
+    public void EveryClientMethod_ShouldTakeTheTokenOfItsWrite_Last()
+    {
+        typeof(INotificationsClient).GetMethods().Should().OnlyContain(
+            method => method.GetParameters().Last().ParameterType == typeof(CancellationToken));
+    }
+
+    [Test]
+    public async Task TheToken_ShouldReachTheWrite_AndNotTheClient()
+    {
+        var lifetimeManager = Substitute.For<HubLifetimeManager<NotificationsHub>>();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSignalR();
+        services.AddSingleton(lifetimeManager);
+        using var provider = services.BuildServiceProvider();
+        var hub = provider.GetRequiredService<IHubContext<NotificationsHub, INotificationsClient>>();
+        using var cancellation = new CancellationTokenSource();
+
+        await hub.Clients.Group("a-group").OnUserBanned(
+            new UserBannedPush { EventId = Guid.CreateVersion7(), PlayerId = Guid.CreateVersion7(), Reason = "Griefing" },
+            cancellation.Token);
+
+        await lifetimeManager.Received(1).SendGroupAsync(
+            "a-group",
+            nameof(INotificationsClient.OnUserBanned),
+            Arg.Is<object?[]>(arguments => arguments.Length == 1),
+            cancellation.Token);
+    }
+
+    [Test]
     public void AnAdminFeedEntry_ShouldGoOverTheWire_WithTheFieldsOfItsOwnType()
     {
         var eventId = Guid.CreateVersion7();

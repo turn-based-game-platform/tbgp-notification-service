@@ -19,7 +19,7 @@ public sealed class MessageSentConsumer(IHubContext<NotificationsHub, INotificat
             SenderId = msg.SenderId,
             BodyPreview = msg.BodyPreview,
             SentAtUtc = msg.SentAtUtc
-        });
+        }, context.CancellationToken);
 
         await hub.Clients.Group(NotificationGroups.AdminMonitoring).OnAdminFeedUpdated(new MessageSentFeedEntry
         {
@@ -29,6 +29,6 @@ public sealed class MessageSentConsumer(IHubContext<NotificationsHub, INotificat
             MessageId = msg.MessageId,
             SenderId = msg.SenderId,
             RecipientId = msg.RecipientId
-        });
+        }, context.CancellationToken);
     }
 }

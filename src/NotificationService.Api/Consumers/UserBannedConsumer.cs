@@ -16,7 +16,7 @@ public sealed class UserBannedConsumer(IHubContext<NotificationsHub, INotificati
             EventId = msg.EventId,
             PlayerId = msg.PlayerId,
             Reason = msg.Reason
-        });
+        }, context.CancellationToken);
 
         await hub.Clients.Group(NotificationGroups.AdminMonitoring).OnAdminFeedUpdated(new UserBannedFeedEntry
         {
@@ -25,6 +25,6 @@ public sealed class UserBannedConsumer(IHubContext<NotificationsHub, INotificati
             PlayerId = msg.PlayerId,
             Reason = msg.Reason,
             BannedByAdminId = msg.BannedByAdminId
-        });
+        }, context.CancellationToken);
     }
 }

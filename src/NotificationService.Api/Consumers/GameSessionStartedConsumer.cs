@@ -23,7 +23,7 @@ public sealed class GameSessionStartedConsumer(IHubContext<NotificationsHub, INo
                 OriginType = msg.OriginType,
                 FirstTurnParticipantId = msg.FirstTurnParticipantId,
                 View = v.View
-            });
+            }, context.CancellationToken);
         }
 
         await hub.Clients.Group(NotificationGroups.AdminMonitoring).OnAdminFeedUpdated(new GameSessionStartedFeedEntry
@@ -33,6 +33,6 @@ public sealed class GameSessionStartedConsumer(IHubContext<NotificationsHub, INo
             GameSessionId = msg.GameSessionId,
             GameType = msg.GameType,
             ParticipantIds = msg.ParticipantIds
-        });
+        }, context.CancellationToken);
     }
 }

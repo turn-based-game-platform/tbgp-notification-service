@@ -27,7 +27,7 @@ public sealed class GameTurnMadeConsumer(IHubContext<NotificationsHub, INotifica
                 ActedByParticipantId = msg.ActedByParticipantId,
                 CurrentTurnParticipantId = msg.NextTurnParticipantId,
                 View = v.View
-            });
+            }, context.CancellationToken);
         }
 
         await hub.Clients.Group(NotificationGroups.AdminMonitoring).OnAdminFeedUpdated(new GameTurnMadeFeedEntry
@@ -38,6 +38,6 @@ public sealed class GameTurnMadeConsumer(IHubContext<NotificationsHub, INotifica
             StepNumber = msg.StepNumber,
             ActedByParticipantId = msg.ActedByParticipantId,
             Action = msg.Action
-        });
+        }, context.CancellationToken);
     }
 }

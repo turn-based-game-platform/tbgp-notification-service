@@ -24,7 +24,7 @@ public sealed class GameSessionRolledBackConsumer(IHubContext<NotificationsHub, 
                 StepNumber = msg.StepNumber,
                 CurrentTurnParticipantId = msg.CurrentTurnParticipantId,
                 View = v.View
-            });
+            }, context.CancellationToken);
         }
 
         await hub.Clients.Group(NotificationGroups.AdminMonitoring).OnAdminFeedUpdated(new GameSessionRolledBackFeedEntry
@@ -33,6 +33,6 @@ public sealed class GameSessionRolledBackConsumer(IHubContext<NotificationsHub, 
             EventId = msg.EventId,
             GameSessionId = msg.GameSessionId,
             StepNumber = msg.StepNumber
-        });
+        }, context.CancellationToken);
     }
 }

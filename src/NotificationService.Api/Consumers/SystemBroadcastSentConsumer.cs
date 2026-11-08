@@ -19,7 +19,7 @@ public sealed class SystemBroadcastSentConsumer(IHubContext<NotificationsHub, IN
             ConversationId = msg.ConversationId,
             MessageId = msg.MessageId,
             BodyPreview = msg.BodyPreview
-        });
+        }, context.CancellationToken);
 
         await hub.Clients.Group(NotificationGroups.AdminMonitoring).OnAdminFeedUpdated(new SystemBroadcastFeedEntry
         {
@@ -28,6 +28,6 @@ public sealed class SystemBroadcastSentConsumer(IHubContext<NotificationsHub, IN
             ConversationId = msg.ConversationId,
             MessageId = msg.MessageId,
             IssuedByAdminId = msg.IssuedByAdminId
-        });
+        }, context.CancellationToken);
     }
 }

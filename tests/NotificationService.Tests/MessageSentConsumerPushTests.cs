@@ -48,11 +48,12 @@ public class MessageSentConsumerPushTests
         Assert.That(await harness.Consumed.Any<MessageSentEvent>(), Is.True);
 
         // Push to the recipient's personal group.
-        await recipient.Received(1).OnMessageReceived(Arg.Is<MessageReceivedPush>(push => push.BodyPreview == "Hello!"));
+        await recipient.Received(1).OnMessageReceived(Arg.Is<MessageReceivedPush>(push => push.BodyPreview == "Hello!"), Arg.Any<CancellationToken>());
 
         // Admin monitoring feed.
         await adminFeed.Received(1).OnAdminFeedUpdated(
-            Arg.Is<AdminFeedEntry>(entry => entry.EventType == AdminFeedEventType.MessageSent));
+            Arg.Is<AdminFeedEntry>(entry => entry.EventType == AdminFeedEventType.MessageSent),
+            Arg.Any<CancellationToken>());
 
         await harness.Stop();
     }

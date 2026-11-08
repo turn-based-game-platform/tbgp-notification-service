@@ -18,7 +18,7 @@ public sealed class InviteCreatedConsumer(IHubContext<NotificationsHub, INotific
             ConversationId = msg.ConversationId,
             InviterId = msg.InviterId,
             ExpiresAtUtc = msg.ExpiresAtUtc
-        });
+        }, context.CancellationToken);
 
         await hub.Clients.Group(NotificationGroups.AdminMonitoring).OnAdminFeedUpdated(new InviteFeedEntry
         {
@@ -28,6 +28,6 @@ public sealed class InviteCreatedConsumer(IHubContext<NotificationsHub, INotific
             ConversationId = msg.ConversationId,
             InviterId = msg.InviterId,
             InviteeId = msg.InviteeId
-        });
+        }, context.CancellationToken);
     }
 }
