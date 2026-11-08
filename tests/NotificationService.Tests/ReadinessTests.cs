@@ -31,7 +31,7 @@ public sealed class ReadinessTests
         {
             builder.UseEnvironment("Testing");
             builder.UseSetting("ConnectionStrings:Default", SharedTestInfrastructure.ConnectionString);
-            builder.UseSetting("RabbitMQ:Host", "localhost");
+            builder.UseSetting("RabbitMQ:Host", TestBroker.UnreachableHost);
 
             // No broker runs here, so the bus's connection retries are expected noise.
             builder.ConfigureLogging(logging => logging.AddPlatformTestLogging("MassTransit"));
