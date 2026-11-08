@@ -12,6 +12,7 @@ public sealed class InviteCancelledConsumer(IHubContext<NotificationsHub> hub) :
         var msg = context.Message;
         var payload = new
         {
+            msg.EventId,
             msg.InviteId,
             msg.ConversationId,
             Status = "Cancelled"
@@ -22,6 +23,7 @@ public sealed class InviteCancelledConsumer(IHubContext<NotificationsHub> hub) :
         await hub.Clients.Group("admin:monitoring").SendAsync("OnAdminFeedUpdated", new
         {
             EventType = "InviteCancelled",
+            msg.EventId,
             msg.InviteId,
             msg.ConversationId,
             msg.InviterId,

@@ -18,6 +18,7 @@ public sealed class GameSessionRolledBackConsumer(IHubContext<NotificationsHub> 
             await hub.Clients.Group($"user:{v.PlayerId}").SendAsync("OnGameStateChanged", new
             {
                 Trigger = "RolledBack",
+                msg.EventId,
                 msg.GameSessionId,
                 msg.GameType,
                 msg.StepNumber,
@@ -29,6 +30,7 @@ public sealed class GameSessionRolledBackConsumer(IHubContext<NotificationsHub> 
         await hub.Clients.Group("admin:monitoring").SendAsync("OnAdminFeedUpdated", new
         {
             EventType = "GameSessionRolledBack",
+            msg.EventId,
             msg.GameSessionId,
             msg.StepNumber
         }, context.CancellationToken);

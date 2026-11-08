@@ -12,6 +12,7 @@ public sealed class SystemBroadcastSentConsumer(IHubContext<NotificationsHub> hu
         var msg = context.Message;
         await hub.Clients.Group($"user:{msg.ConversationId}").SendAsync("OnSystemBroadcast", new
         {
+            msg.EventId,
             msg.ConversationId,
             msg.MessageId,
             msg.BodyPreview
@@ -20,6 +21,7 @@ public sealed class SystemBroadcastSentConsumer(IHubContext<NotificationsHub> hu
         await hub.Clients.Group("admin:monitoring").SendAsync("OnAdminFeedUpdated", new
         {
             EventType = "SystemBroadcastSent",
+            msg.EventId,
             msg.ConversationId,
             msg.MessageId,
             msg.IssuedByAdminId

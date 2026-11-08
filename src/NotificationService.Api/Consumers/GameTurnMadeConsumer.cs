@@ -20,6 +20,7 @@ public sealed class GameTurnMadeConsumer(IHubContext<NotificationsHub> hub) : IC
             await hub.Clients.Group($"user:{v.PlayerId}").SendAsync("OnGameStateChanged", new
             {
                 Trigger = "TurnMade",
+                msg.EventId,
                 msg.GameSessionId,
                 msg.GameType,
                 msg.StepNumber,
@@ -32,6 +33,7 @@ public sealed class GameTurnMadeConsumer(IHubContext<NotificationsHub> hub) : IC
         await hub.Clients.Group("admin:monitoring").SendAsync("OnAdminFeedUpdated", new
         {
             EventType = "GameTurnMade",
+            msg.EventId,
             msg.GameSessionId,
             msg.StepNumber,
             msg.ActedByParticipantId,

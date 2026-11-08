@@ -12,6 +12,7 @@ public sealed class MessageSentConsumer(IHubContext<NotificationsHub> hub) : ICo
         var msg = context.Message;
         await hub.Clients.Group($"user:{msg.RecipientId}").SendAsync("OnMessageReceived", new
         {
+            msg.EventId,
             msg.ConversationId,
             msg.MessageId,
             msg.SenderId,
@@ -22,6 +23,7 @@ public sealed class MessageSentConsumer(IHubContext<NotificationsHub> hub) : ICo
         await hub.Clients.Group("admin:monitoring").SendAsync("OnAdminFeedUpdated", new
         {
             EventType = "MessageSent",
+            msg.EventId,
             msg.ConversationId,
             msg.MessageId,
             msg.SenderId,

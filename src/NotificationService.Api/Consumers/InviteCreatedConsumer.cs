@@ -12,6 +12,7 @@ public sealed class InviteCreatedConsumer(IHubContext<NotificationsHub> hub) : I
         var msg = context.Message;
         await hub.Clients.Group($"user:{msg.InviteeId}").SendAsync("OnInviteReceived", new
         {
+            msg.EventId,
             msg.InviteId,
             msg.ConversationId,
             msg.InviterId,
@@ -21,6 +22,7 @@ public sealed class InviteCreatedConsumer(IHubContext<NotificationsHub> hub) : I
         await hub.Clients.Group("admin:monitoring").SendAsync("OnAdminFeedUpdated", new
         {
             EventType = "InviteCreated",
+            msg.EventId,
             msg.InviteId,
             msg.ConversationId,
             msg.InviterId,

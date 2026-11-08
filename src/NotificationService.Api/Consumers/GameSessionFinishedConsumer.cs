@@ -14,6 +14,7 @@ public sealed class GameSessionFinishedConsumer(IHubContext<NotificationsHub> hu
         {
             await hub.Clients.Group($"user:{participantId}").SendAsync("OnSessionFinished", new
             {
+                msg.EventId,
                 msg.GameSessionId,
                 msg.FinalStatus,
                 msg.Reason,
@@ -24,6 +25,7 @@ public sealed class GameSessionFinishedConsumer(IHubContext<NotificationsHub> hu
         await hub.Clients.Group("admin:monitoring").SendAsync("OnAdminFeedUpdated", new
         {
             EventType = "GameSessionFinished",
+            msg.EventId,
             msg.GameSessionId,
             msg.FinalStatus,
             msg.Reason,

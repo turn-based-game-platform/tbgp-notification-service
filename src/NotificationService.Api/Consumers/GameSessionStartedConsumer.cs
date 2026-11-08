@@ -17,6 +17,7 @@ public sealed class GameSessionStartedConsumer(IHubContext<NotificationsHub> hub
         {
             await hub.Clients.Group($"user:{v.PlayerId}").SendAsync("OnSessionStarted", new
             {
+                msg.EventId,
                 msg.GameSessionId,
                 msg.GameType,
                 msg.OriginType,
@@ -28,6 +29,7 @@ public sealed class GameSessionStartedConsumer(IHubContext<NotificationsHub> hub
         await hub.Clients.Group("admin:monitoring").SendAsync("OnAdminFeedUpdated", new
         {
             EventType = "GameSessionStarted",
+            msg.EventId,
             msg.GameSessionId,
             msg.GameType,
             msg.ParticipantIds

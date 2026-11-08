@@ -12,6 +12,7 @@ public sealed class InviteExpiredConsumer(IHubContext<NotificationsHub> hub) : I
         var msg = context.Message;
         var payload = new
         {
+            msg.EventId,
             msg.InviteId,
             msg.ConversationId,
             Status = "Expired"
@@ -22,6 +23,7 @@ public sealed class InviteExpiredConsumer(IHubContext<NotificationsHub> hub) : I
         await hub.Clients.Group("admin:monitoring").SendAsync("OnAdminFeedUpdated", new
         {
             EventType = "InviteExpired",
+            msg.EventId,
             msg.InviteId,
             msg.ConversationId,
             msg.InviterId,

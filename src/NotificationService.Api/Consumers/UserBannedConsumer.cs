@@ -12,6 +12,7 @@ public sealed class UserBannedConsumer(IHubContext<NotificationsHub> hub) : ICon
         var msg = context.Message;
         await hub.Clients.Group($"user:{msg.PlayerId}").SendAsync("OnUserBanned", new
         {
+            msg.EventId,
             msg.PlayerId,
             msg.Reason
         }, context.CancellationToken);
@@ -19,6 +20,7 @@ public sealed class UserBannedConsumer(IHubContext<NotificationsHub> hub) : ICon
         await hub.Clients.Group("admin:monitoring").SendAsync("OnAdminFeedUpdated", new
         {
             EventType = "UserBanned",
+            msg.EventId,
             msg.PlayerId,
             msg.Reason,
             msg.BannedByAdminId
