@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **An admin could miss the live admin feed:** the hub read only the first `scope` claim, so a token carrying one claim per scope left the admin out of `admin:monitoring`. Every `scope` claim is read now.
 - **A crash at startup exited with code 0:** the startup failure was logged and swallowed, so an orchestrator saw a clean exit and would not restart the service. The failure is now rethrown and the process exits with an error.
 - **A database that stopped answering held the readiness probe:** the old check ran on the service's own DbContext with no time bound of its own, so `/ready` waited for the driver's timeouts.
 - **A request the client aborted is no longer logged as an error**, and a temporarily unreachable database answers `503 General.ServiceUnavailable` with `Retry-After`, not 500 (`Platform.Shared.*` **1.14.0**).

@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using Platform.Shared.Security;
 
 namespace TurnBasedGame.NotificationService.Api.Hubs;
 
@@ -14,6 +15,8 @@ namespace TurnBasedGame.NotificationService.Api.Hubs;
 public sealed class NotificationsHub : Hub
 {
     public const string Route = "/hubs/notifications";
+
+    private const string ScopeClaim = "scope";
 
     public override async Task OnConnectedAsync()
     {
@@ -47,9 +50,7 @@ public sealed class NotificationsHub : Hub
         await base.OnDisconnectedAsync(exception);
     }
 
-    private bool HasAdminScope()
-    {
-        var scope = Context.User?.FindFirst("scope")?.Value;
-        return !string.IsNullOrEmpty(scope) && scope.Split(' ').Contains("platform.admin");
-    }
+    // A token may carry one space-delimited scope claim or one claim per scope, so every claim is read.
+    private bool HasAdminScope() => Context.User?.FindAll(ScopeClaim)
+        .Any(claim => claim.Value.Split(' ').Contains(PlatformAdminRequirement.RequiredScope)) == true;
 }
