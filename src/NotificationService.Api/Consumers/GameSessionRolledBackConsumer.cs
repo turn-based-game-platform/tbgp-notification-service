@@ -15,7 +15,7 @@ public sealed class GameSessionRolledBackConsumer(IHubContext<NotificationsHub> 
         // state through the same client method, so a client handles both by simply replacing its view.
         foreach (var v in msg.Views)
         {
-            await hub.Clients.Group($"user:{v.PlayerId}").SendAsync("OnGameStateChanged", new
+            await hub.Clients.Group(NotificationGroups.User(v.PlayerId)).SendAsync("OnGameStateChanged", new
             {
                 Trigger = "RolledBack",
                 msg.EventId,
@@ -27,7 +27,7 @@ public sealed class GameSessionRolledBackConsumer(IHubContext<NotificationsHub> 
             }, context.CancellationToken);
         }
 
-        await hub.Clients.Group("admin:monitoring").SendAsync("OnAdminFeedUpdated", new
+        await hub.Clients.Group(NotificationGroups.AdminMonitoring).SendAsync("OnAdminFeedUpdated", new
         {
             EventType = "GameSessionRolledBack",
             msg.EventId,

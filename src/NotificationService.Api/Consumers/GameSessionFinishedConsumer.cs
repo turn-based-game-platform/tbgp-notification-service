@@ -12,7 +12,7 @@ public sealed class GameSessionFinishedConsumer(IHubContext<NotificationsHub> hu
         var msg = context.Message;
         foreach (var participantId in msg.ParticipantIds)
         {
-            await hub.Clients.Group($"user:{participantId}").SendAsync("OnSessionFinished", new
+            await hub.Clients.Group(NotificationGroups.User(participantId)).SendAsync("OnSessionFinished", new
             {
                 msg.EventId,
                 msg.GameSessionId,
@@ -22,7 +22,7 @@ public sealed class GameSessionFinishedConsumer(IHubContext<NotificationsHub> hu
             }, context.CancellationToken);
         }
 
-        await hub.Clients.Group("admin:monitoring").SendAsync("OnAdminFeedUpdated", new
+        await hub.Clients.Group(NotificationGroups.AdminMonitoring).SendAsync("OnAdminFeedUpdated", new
         {
             EventType = "GameSessionFinished",
             msg.EventId,

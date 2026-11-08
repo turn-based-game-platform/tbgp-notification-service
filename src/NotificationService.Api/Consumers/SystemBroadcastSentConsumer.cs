@@ -10,7 +10,10 @@ public sealed class SystemBroadcastSentConsumer(IHubContext<NotificationsHub> hu
     public async Task Consume(ConsumeContext<SystemBroadcastSentEvent> context)
     {
         var msg = context.Message;
-        await hub.Clients.Group($"user:{msg.ConversationId}").SendAsync("OnSystemBroadcast", new
+
+        // The event does not name the participants yet, so nobody is in this group: players see the message when
+        // they next load the chat.
+        await hub.Clients.Group(NotificationGroups.User(msg.ConversationId)).SendAsync("OnSystemBroadcast", new
         {
             msg.EventId,
             msg.ConversationId,
@@ -18,7 +21,7 @@ public sealed class SystemBroadcastSentConsumer(IHubContext<NotificationsHub> hu
             msg.BodyPreview
         }, context.CancellationToken);
 
-        await hub.Clients.Group("admin:monitoring").SendAsync("OnAdminFeedUpdated", new
+        await hub.Clients.Group(NotificationGroups.AdminMonitoring).SendAsync("OnAdminFeedUpdated", new
         {
             EventType = "SystemBroadcastSent",
             msg.EventId,

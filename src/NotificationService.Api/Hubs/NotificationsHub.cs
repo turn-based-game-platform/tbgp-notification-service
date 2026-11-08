@@ -23,12 +23,12 @@ public sealed class NotificationsHub : Hub
         var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
         if (userId is not null)
         {
-            await Groups.AddToGroupAsync(Context.ConnectionId, $"user:{userId}");
+            await Groups.AddToGroupAsync(Context.ConnectionId, NotificationGroups.User(userId));
         }
 
         if (HasAdminScope())
         {
-            await Groups.AddToGroupAsync(Context.ConnectionId, "admin:monitoring");
+            await Groups.AddToGroupAsync(Context.ConnectionId, NotificationGroups.AdminMonitoring);
         }
 
         await base.OnConnectedAsync();
@@ -39,12 +39,12 @@ public sealed class NotificationsHub : Hub
         var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
         if (userId is not null)
         {
-            await Groups.RemoveFromGroupAsync(Context.ConnectionId, $"user:{userId}");
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, NotificationGroups.User(userId));
         }
 
         if (HasAdminScope())
         {
-            await Groups.RemoveFromGroupAsync(Context.ConnectionId, "admin:monitoring");
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, NotificationGroups.AdminMonitoring);
         }
 
         await base.OnDisconnectedAsync(exception);

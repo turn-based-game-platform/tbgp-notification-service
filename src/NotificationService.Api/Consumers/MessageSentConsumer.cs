@@ -10,7 +10,7 @@ public sealed class MessageSentConsumer(IHubContext<NotificationsHub> hub) : ICo
     public async Task Consume(ConsumeContext<MessageSentEvent> context)
     {
         var msg = context.Message;
-        await hub.Clients.Group($"user:{msg.RecipientId}").SendAsync("OnMessageReceived", new
+        await hub.Clients.Group(NotificationGroups.User(msg.RecipientId)).SendAsync("OnMessageReceived", new
         {
             msg.EventId,
             msg.ConversationId,
@@ -20,7 +20,7 @@ public sealed class MessageSentConsumer(IHubContext<NotificationsHub> hub) : ICo
             msg.SentAtUtc
         }, context.CancellationToken);
 
-        await hub.Clients.Group("admin:monitoring").SendAsync("OnAdminFeedUpdated", new
+        await hub.Clients.Group(NotificationGroups.AdminMonitoring).SendAsync("OnAdminFeedUpdated", new
         {
             EventType = "MessageSent",
             msg.EventId,

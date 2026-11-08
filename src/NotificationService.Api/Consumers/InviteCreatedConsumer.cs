@@ -10,7 +10,7 @@ public sealed class InviteCreatedConsumer(IHubContext<NotificationsHub> hub) : I
     public async Task Consume(ConsumeContext<InviteCreatedEvent> context)
     {
         var msg = context.Message;
-        await hub.Clients.Group($"user:{msg.InviteeId}").SendAsync("OnInviteReceived", new
+        await hub.Clients.Group(NotificationGroups.User(msg.InviteeId)).SendAsync("OnInviteReceived", new
         {
             msg.EventId,
             msg.InviteId,
@@ -19,7 +19,7 @@ public sealed class InviteCreatedConsumer(IHubContext<NotificationsHub> hub) : I
             msg.ExpiresAtUtc
         }, context.CancellationToken);
 
-        await hub.Clients.Group("admin:monitoring").SendAsync("OnAdminFeedUpdated", new
+        await hub.Clients.Group(NotificationGroups.AdminMonitoring).SendAsync("OnAdminFeedUpdated", new
         {
             EventType = "InviteCreated",
             msg.EventId,

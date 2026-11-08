@@ -10,14 +10,14 @@ public sealed class UserBannedConsumer(IHubContext<NotificationsHub> hub) : ICon
     public async Task Consume(ConsumeContext<UserBannedEvent> context)
     {
         var msg = context.Message;
-        await hub.Clients.Group($"user:{msg.PlayerId}").SendAsync("OnUserBanned", new
+        await hub.Clients.Group(NotificationGroups.User(msg.PlayerId)).SendAsync("OnUserBanned", new
         {
             msg.EventId,
             msg.PlayerId,
             msg.Reason
         }, context.CancellationToken);
 
-        await hub.Clients.Group("admin:monitoring").SendAsync("OnAdminFeedUpdated", new
+        await hub.Clients.Group(NotificationGroups.AdminMonitoring).SendAsync("OnAdminFeedUpdated", new
         {
             EventType = "UserBanned",
             msg.EventId,

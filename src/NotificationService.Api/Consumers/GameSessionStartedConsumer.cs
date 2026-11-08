@@ -15,7 +15,7 @@ public sealed class GameSessionStartedConsumer(IHubContext<NotificationsHub> hub
         // info already stripped by the game processor), so play can begin without a round-trip.
         foreach (var v in msg.Views)
         {
-            await hub.Clients.Group($"user:{v.PlayerId}").SendAsync("OnSessionStarted", new
+            await hub.Clients.Group(NotificationGroups.User(v.PlayerId)).SendAsync("OnSessionStarted", new
             {
                 msg.EventId,
                 msg.GameSessionId,
@@ -26,7 +26,7 @@ public sealed class GameSessionStartedConsumer(IHubContext<NotificationsHub> hub
             }, context.CancellationToken);
         }
 
-        await hub.Clients.Group("admin:monitoring").SendAsync("OnAdminFeedUpdated", new
+        await hub.Clients.Group(NotificationGroups.AdminMonitoring).SendAsync("OnAdminFeedUpdated", new
         {
             EventType = "GameSessionStarted",
             msg.EventId,

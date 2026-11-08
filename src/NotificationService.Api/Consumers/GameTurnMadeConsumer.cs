@@ -17,7 +17,7 @@ public sealed class GameTurnMadeConsumer(IHubContext<NotificationsHub> hub) : IC
         // game's view type. Multi-device: user:{id} spans all of a player's connections.
         foreach (var v in msg.Views)
         {
-            await hub.Clients.Group($"user:{v.PlayerId}").SendAsync("OnGameStateChanged", new
+            await hub.Clients.Group(NotificationGroups.User(v.PlayerId)).SendAsync("OnGameStateChanged", new
             {
                 Trigger = "TurnMade",
                 msg.EventId,
@@ -30,7 +30,7 @@ public sealed class GameTurnMadeConsumer(IHubContext<NotificationsHub> hub) : IC
             }, context.CancellationToken);
         }
 
-        await hub.Clients.Group("admin:monitoring").SendAsync("OnAdminFeedUpdated", new
+        await hub.Clients.Group(NotificationGroups.AdminMonitoring).SendAsync("OnAdminFeedUpdated", new
         {
             EventType = "GameTurnMade",
             msg.EventId,
