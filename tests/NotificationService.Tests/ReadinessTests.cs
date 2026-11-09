@@ -1,10 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Microsoft.Extensions.Logging;
 using Platform.Shared.Infrastructure.Persistence;
 using Platform.Shared.Kernel.Serialization;
 using Platform.Shared.Messaging;
@@ -27,15 +25,8 @@ public sealed class ReadinessTests
     [OneTimeSetUp]
     public void OneTimeSetUp()
     {
-        _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
-        {
-            builder.UseEnvironment("Testing");
-            builder.UseSetting("ConnectionStrings:Default", SharedTestInfrastructure.ConnectionString);
-            builder.UseSetting("RabbitMQ:Host", TestBroker.UnreachableHost);
-
-            // No broker runs here, so the bus's connection retries are expected noise.
-            builder.ConfigureLogging(logging => logging.AddPlatformTestLogging("MassTransit"));
-        });
+        _factory = new WebApplicationFactory<Program>()
+            .WithWebHostBuilder(builder => builder.UsePlatformTestHost(SharedTestInfrastructure.ConnectionString));
     }
 
     [OneTimeTearDown]
