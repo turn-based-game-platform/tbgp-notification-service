@@ -1,33 +1,33 @@
 using MassTransit;
 using Microsoft.AspNetCore.SignalR;
 using TurnBasedGame.Contracts.ChatService;
-using TurnBasedGame.NotificationService.Api.Deduplication;
 using TurnBasedGame.NotificationService.Api.Hubs;
 
 namespace TurnBasedGame.NotificationService.Api.Consumers;
 
-public sealed class InviteAcceptedConsumer(IHubContext<NotificationsHub> hub, IEventDeduplicator deduplicator)
-    : BaseNotificationConsumer<InviteAcceptedEvent>(deduplicator)
+public sealed class InviteAcceptedConsumer(IHubContext<NotificationsHub, INotificationsClient> hub) : IConsumer<InviteAcceptedEvent>
 {
-    protected override async Task HandleAsync(ConsumeContext<InviteAcceptedEvent> context)
+    public async Task Consume(ConsumeContext<InviteAcceptedEvent> context)
     {
         var msg = context.Message;
-        var payload = new
+        var push = new InviteStatusChangedPush
         {
-            msg.InviteId,
-            msg.ConversationId,
-            Status = "Accepted"
+            EventId = msg.EventId,
+            InviteId = msg.InviteId,
+            ConversationId = msg.ConversationId,
+            Status = InviteStatus.Accepted
         };
 
-        await hub.Clients.Group($"user:{msg.InviterId}").SendAsync("OnInviteStatusChanged", payload, context.CancellationToken);
-        await hub.Clients.Group($"user:{msg.InviteeId}").SendAsync("OnInviteStatusChanged", payload, context.CancellationToken);
-        await hub.Clients.Group("admin:monitoring").SendAsync("OnAdminFeedUpdated", new
+        await hub.Clients.Group(NotificationGroups.User(msg.InviterId)).OnInviteStatusChanged(push, context.CancellationToken);
+        await hub.Clients.Group(NotificationGroups.User(msg.InviteeId)).OnInviteStatusChanged(push, context.CancellationToken);
+        await hub.Clients.Group(NotificationGroups.AdminMonitoring).OnAdminFeedUpdated(new InviteFeedEntry
         {
-            EventType = "InviteAccepted",
-            msg.InviteId,
-            msg.ConversationId,
-            msg.InviterId,
-            msg.InviteeId
+            EventType = AdminFeedEventType.InviteAccepted,
+            EventId = msg.EventId,
+            InviteId = msg.InviteId,
+            ConversationId = msg.ConversationId,
+            InviterId = msg.InviterId,
+            InviteeId = msg.InviteeId
         }, context.CancellationToken);
     }
 }

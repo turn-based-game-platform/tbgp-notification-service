@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
+using Platform.Shared.Infrastructure.Persistence;
 using TurnBasedGame.NotificationService.Api.Data;
 
 namespace TurnBasedGame.NotificationService.Api;
@@ -13,7 +14,7 @@ public sealed class NotificationDbContextFactory : IDesignTimeDbContextFactory<N
     public NotificationDbContext CreateDbContext(string[] args)
     {
         var options = new DbContextOptionsBuilder<NotificationDbContext>()
-            .UseNpgsql("Host=localhost;Port=5432;Database=notification_service;Username=notification_service_user;Password=dev")
+            .UsePlatformNpgsql("Host=localhost;Port=5432;Database=notification_service;Username=notification_service_user;Password=dev")
             .Options;
 
         return new NotificationDbContext(options);

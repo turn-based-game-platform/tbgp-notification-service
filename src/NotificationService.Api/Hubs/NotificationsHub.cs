@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using Platform.Shared.Security;
 
 namespace TurnBasedGame.NotificationService.Api.Hubs;
 
@@ -11,7 +12,7 @@ namespace TurnBasedGame.NotificationService.Api.Hubs;
 /// <c>platform.admin</c> scope additionally join <c>admin:monitoring</c>.
 /// </summary>
 [Authorize]
-public sealed class NotificationsHub : Hub
+public sealed class NotificationsHub : Hub<INotificationsClient>
 {
     public const string Route = "/hubs/notifications";
 
@@ -20,12 +21,12 @@ public sealed class NotificationsHub : Hub
         var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
         if (userId is not null)
         {
-            await Groups.AddToGroupAsync(Context.ConnectionId, $"user:{userId}");
+            await Groups.AddToGroupAsync(Context.ConnectionId, NotificationGroups.User(userId));
         }
 
         if (HasAdminScope())
         {
-            await Groups.AddToGroupAsync(Context.ConnectionId, "admin:monitoring");
+            await Groups.AddToGroupAsync(Context.ConnectionId, NotificationGroups.AdminMonitoring);
         }
 
         await base.OnConnectedAsync();
@@ -36,20 +37,16 @@ public sealed class NotificationsHub : Hub
         var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
         if (userId is not null)
         {
-            await Groups.RemoveFromGroupAsync(Context.ConnectionId, $"user:{userId}");
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, NotificationGroups.User(userId));
         }
 
         if (HasAdminScope())
         {
-            await Groups.RemoveFromGroupAsync(Context.ConnectionId, "admin:monitoring");
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, NotificationGroups.AdminMonitoring);
         }
 
         await base.OnDisconnectedAsync(exception);
     }
 
-    private bool HasAdminScope()
-    {
-        var scope = Context.User?.FindFirst("scope")?.Value;
-        return !string.IsNullOrEmpty(scope) && scope.Split(' ').Contains("platform.admin");
-    }
+    private bool HasAdminScope() => Context.User?.HasScope(PlatformAdminRequirement.RequiredScope) == true;
 }

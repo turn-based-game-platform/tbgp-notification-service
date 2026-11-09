@@ -7,6 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-09
+
+### Changed
+
+- **Explicit nulls in the pushes** (`Platform.Shared.*` **1.10.0**): SignalR payloads write a null property as `"field": null` instead of omitting it, matching the HTTP and bus contracts. Clients reading a missing and a null field the same way are unaffected.
+- **One error contract for the frontend** (`Platform.Shared.*` **1.11.0**): every error status this service answers — an unauthenticated hub negotiation (401), a forbidden call (403), an unknown route (404) — carries a problem body with `errorCode` + `traceId`, and the error middleware runs first, so a failure in authentication answers with a problem body, not an empty 500.
+- **A redelivered event is recognised by the platform's transactional inbox**, by its message id, so it is pushed once. The service's own check (look, handle, mark — two deliveries at once both passed it) is gone, with `BaseNotificationConsumer` and the `processed_events` table: the database holds only the bus's tables. `/ready` also reports the outbox (`degraded` once an event has waited longer than `Messaging:Outbox:MaxAge`, 1 minute). A push is not part of the transaction: if the commit fails after it, the redelivered event is pushed again — a rare duplicate, never a lost push. `InitialCreate` was regenerated (reset the local database once).
+- **Every push carries the id of its event** (`eventId`, to the player and in the admin feed): a push may rarely arrive twice, and a client drops a repeat by this id.
+- **Every push has a declared shape** (a strongly typed hub, `INotificationsClient`): the client methods keep their names and the payloads their fields; a rollback's `OnGameStateChanged` now carries `actedByParticipantId` as an explicit `null`.
+- **The bus is built by the platform's entry point** (`AddPlatformMassTransit<NotificationDbContext>`) instead of by hand: consumer retries, configured (`Messaging:Retry`: 1 s, 5 s, 15 s) — a transient failure of a push (SignalR, the database) is retried instead of moving the event to `_error` at once; a consumer logs under the trace of the request that raised the event. **Queue names change** to the platform's namespaced form, as in the other services: a long-lived broker keeps the old queues bound, and they collect every event with no consumer, so delete them once.
+- **Readiness on the platform's checks** (`Platform.Shared.*` **1.13.0**): the database is probed with a query on a connection of its own, outside the pool, within 3 seconds; a broker outage is reported `degraded` and the service stays ready — the hub keeps its connections and the consumers resume when the broker is back (the service's own bus check made it unready).
+- **The client's address behind a proxy** is read from `X-Forwarded-For` only when the request comes from a proxy listed in `ForwardedHeaders:KnownProxies` / `ForwardedHeaders:KnownNetworks` (none by default — the header is ignored), so the logs see the player, not the proxy (`Platform.Shared.*` **1.14.0**).
+- **The service does not start without its settings** (`Platform.Shared.*` **1.17.0**): the `Auth` section (the identity provider's absolute address, the audience) and `RabbitMQ:Host` are required — a missing or invalid value stops the start with the key's name, instead of a silent fallback to `localhost` that would reject every token in production.
+- **The service starts only on the platform's database** (`Platform.Shared.*` **1.18.0**): UTF-8, collated by PostgreSQL's built-in `C.UTF-8` provider (PostgreSQL 17+) — otherwise it stops before its migrations, naming what differs. **Reset the local database's volume** (a cluster created with the image's default is collated by libc).
+- **Log levels come only from `Logging:LogLevel`** (`Platform.Shared.*` **1.16.0**): Serilog writes, it no longer filters (`Serilog:MinimumLevel` is gone); the request log writes a request as Information, a slow one as a Warning and a 5xx as an Error.
+
+### Fixed
+
+- **An admin could miss the live admin feed:** the hub read only the first `scope` claim, so a token carrying one claim per scope left the admin out of `admin:monitoring`. Every `scope` claim is read now.
+- **A crash at startup exited with code 0:** the startup failure was logged and swallowed, so an orchestrator saw a clean exit and would not restart the service. The failure is now rethrown and the process exits with an error.
+- **A database that stopped answering held the readiness probe:** the old check ran on the service's own DbContext with no time bound of its own, so `/ready` waited for the driver's timeouts.
+- **A request the client aborted is no longer logged as an error**, and a temporarily unreachable database answers `503 General.ServiceUnavailable` with `Retry-After`, not 500 (`Platform.Shared.*` **1.14.0**).
+
+### Removed
+
+- The unused `EventDeduplicationFilter`: it was never applied to an endpoint, while its comment said it was applied to every one.
+- The service's own `DatabaseHealthCheck` and `BusHealthCheck`: the platform registers both checks.
+
+### Dependencies
+
+- Bumped `Platform.Shared.*` to **1.10.0**, then **1.11.0**, then **1.13.0**, then **1.19.0**, then **1.20.0** (no request of this service carries an enum), then **1.21.0** (a rejection is logged without a stack), then **1.22.0** (a test helper of the BFFs, nothing changes here), then **1.23.0** (the tests' containers and readiness host now come from `Platform.Shared.Testing`, which also brings the PostgreSQL container package); the readiness test uses `Platform.Shared.Testing` and `Microsoft.AspNetCore.Mvc.Testing`; the tests run on the platform's PostgreSQL 18.3, created as the platform's (they ran on PostgreSQL 16), on its RabbitMQ 4.3 where a real broker matters and elsewhere on an unreachable broker instead of the local one.
+- Dropped the `Microsoft.Extensions.Diagnostics.HealthChecks` package reference: the ASP.NET Core shared framework already ships it (build warning NU1510).
+- CI: the PR pipeline runs on `ubuntu-24.04` (pinned deliberately) with `actions/checkout@v7` and `actions/setup-dotnet@v6` (Node 24); the format gate also runs the analyzers.
+
 ## [0.3.0] - 2026-10-27
 
 ### Added

@@ -1,30 +1,33 @@
 using MassTransit;
 using Microsoft.AspNetCore.SignalR;
 using TurnBasedGame.Contracts.ChatService;
-using TurnBasedGame.NotificationService.Api.Deduplication;
 using TurnBasedGame.NotificationService.Api.Hubs;
 
 namespace TurnBasedGame.NotificationService.Api.Consumers;
 
-public sealed class SystemBroadcastSentConsumer(IHubContext<NotificationsHub> hub, IEventDeduplicator deduplicator)
-    : BaseNotificationConsumer<SystemBroadcastSentEvent>(deduplicator)
+public sealed class SystemBroadcastSentConsumer(IHubContext<NotificationsHub, INotificationsClient> hub) : IConsumer<SystemBroadcastSentEvent>
 {
-    protected override async Task HandleAsync(ConsumeContext<SystemBroadcastSentEvent> context)
+    public async Task Consume(ConsumeContext<SystemBroadcastSentEvent> context)
     {
         var msg = context.Message;
-        await hub.Clients.Group($"user:{msg.ConversationId}").SendAsync("OnSystemBroadcast", new
+
+        // The event does not name the participants yet, so nobody is in this group: players see the message when
+        // they next load the chat.
+        await hub.Clients.Group(NotificationGroups.User(msg.ConversationId)).OnSystemBroadcast(new SystemBroadcastPush
         {
-            msg.ConversationId,
-            msg.MessageId,
-            msg.BodyPreview
+            EventId = msg.EventId,
+            ConversationId = msg.ConversationId,
+            MessageId = msg.MessageId,
+            BodyPreview = msg.BodyPreview
         }, context.CancellationToken);
 
-        await hub.Clients.Group("admin:monitoring").SendAsync("OnAdminFeedUpdated", new
+        await hub.Clients.Group(NotificationGroups.AdminMonitoring).OnAdminFeedUpdated(new SystemBroadcastFeedEntry
         {
-            EventType = "SystemBroadcastSent",
-            msg.ConversationId,
-            msg.MessageId,
-            msg.IssuedByAdminId
+            EventType = AdminFeedEventType.SystemBroadcastSent,
+            EventId = msg.EventId,
+            ConversationId = msg.ConversationId,
+            MessageId = msg.MessageId,
+            IssuedByAdminId = msg.IssuedByAdminId
         }, context.CancellationToken);
     }
 }

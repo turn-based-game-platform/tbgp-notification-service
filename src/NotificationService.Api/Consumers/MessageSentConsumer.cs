@@ -1,33 +1,34 @@
 using MassTransit;
 using Microsoft.AspNetCore.SignalR;
 using TurnBasedGame.Contracts.ChatService;
-using TurnBasedGame.NotificationService.Api.Deduplication;
 using TurnBasedGame.NotificationService.Api.Hubs;
 
 namespace TurnBasedGame.NotificationService.Api.Consumers;
 
-public sealed class MessageSentConsumer(IHubContext<NotificationsHub> hub, IEventDeduplicator deduplicator)
-    : BaseNotificationConsumer<MessageSentEvent>(deduplicator)
+public sealed class MessageSentConsumer(IHubContext<NotificationsHub, INotificationsClient> hub) : IConsumer<MessageSentEvent>
 {
-    protected override async Task HandleAsync(ConsumeContext<MessageSentEvent> context)
+    public async Task Consume(ConsumeContext<MessageSentEvent> context)
     {
         var msg = context.Message;
-        await hub.Clients.Group($"user:{msg.RecipientId}").SendAsync("OnMessageReceived", new
+
+        await hub.Clients.Group(NotificationGroups.User(msg.RecipientId)).OnMessageReceived(new MessageReceivedPush
         {
-            msg.ConversationId,
-            msg.MessageId,
-            msg.SenderId,
-            msg.BodyPreview,
-            msg.SentAtUtc
+            EventId = msg.EventId,
+            ConversationId = msg.ConversationId,
+            MessageId = msg.MessageId,
+            SenderId = msg.SenderId,
+            BodyPreview = msg.BodyPreview,
+            SentAtUtc = msg.SentAtUtc
         }, context.CancellationToken);
 
-        await hub.Clients.Group("admin:monitoring").SendAsync("OnAdminFeedUpdated", new
+        await hub.Clients.Group(NotificationGroups.AdminMonitoring).OnAdminFeedUpdated(new MessageSentFeedEntry
         {
-            EventType = "MessageSent",
-            msg.ConversationId,
-            msg.MessageId,
-            msg.SenderId,
-            msg.RecipientId
+            EventType = AdminFeedEventType.MessageSent,
+            EventId = msg.EventId,
+            ConversationId = msg.ConversationId,
+            MessageId = msg.MessageId,
+            SenderId = msg.SenderId,
+            RecipientId = msg.RecipientId
         }, context.CancellationToken);
     }
 }

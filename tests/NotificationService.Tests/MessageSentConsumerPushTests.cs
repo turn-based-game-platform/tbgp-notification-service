@@ -3,14 +3,13 @@ using MassTransit.Testing;
 using Microsoft.AspNetCore.SignalR;
 using TurnBasedGame.Contracts.ChatService;
 using TurnBasedGame.NotificationService.Api.Consumers;
-using TurnBasedGame.NotificationService.Api.Deduplication;
 using TurnBasedGame.NotificationService.Api.Hubs;
 
 namespace TurnBasedGame.NotificationService.Tests;
 
 /// <summary>
-/// Verifies the full consumer path (in-memory bus, no RabbitMQ): publish → dedup guard →
-/// SignalR push to the correct group and client method.
+/// Verifies the consumer path (in-memory bus, no RabbitMQ): publish → SignalR push to the correct group and
+/// client method.
 /// </summary>
 [TestFixture]
 public class MessageSentConsumerPushTests
@@ -18,25 +17,21 @@ public class MessageSentConsumerPushTests
     [Test]
     public async Task MessageSent_ShouldPushToRecipientGroup_AndAdminFeed()
     {
-        var hubContext = Substitute.For<IHubContext<NotificationsHub>>();
-        var clients = Substitute.For<IHubClients>();
-        var proxy = Substitute.For<IClientProxy>();
-        hubContext.Clients.Returns(clients);
-        clients.Group(Arg.Any<string>()).Returns(proxy);
-
-        var dedup = Substitute.For<IEventDeduplicator>();
-        dedup.IsProcessedAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(false);
+        var recipientId = Guid.CreateVersion7();
+        var hubContext = Substitute.For<IHubContext<NotificationsHub, INotificationsClient>>();
+        var recipient = Substitute.For<INotificationsClient>();
+        var adminFeed = Substitute.For<INotificationsClient>();
+        hubContext.Clients.Group($"user:{recipientId}").Returns(recipient);
+        hubContext.Clients.Group("admin:monitoring").Returns(adminFeed);
 
         await using var provider = new ServiceCollection()
             .AddMassTransitTestHarness(cfg => cfg.AddConsumer<MessageSentConsumer>())
             .AddSingleton(hubContext)
-            .AddSingleton(dedup)
             .BuildServiceProvider(true);
 
         var harness = provider.GetRequiredService<ITestHarness>();
         await harness.Start();
 
-        var recipientId = Guid.CreateVersion7();
         await harness.Bus.Publish(new MessageSentEvent
         {
             EventId = Guid.CreateVersion7(),
@@ -53,56 +48,12 @@ public class MessageSentConsumerPushTests
         Assert.That(await harness.Consumed.Any<MessageSentEvent>(), Is.True);
 
         // Push to the recipient's personal group.
-        clients.Received(1).Group($"user:{recipientId}");
-        await proxy.Received(1).SendCoreAsync("OnMessageReceived", Arg.Any<object[]>(), Arg.Any<CancellationToken>());
+        await recipient.Received(1).OnMessageReceived(Arg.Is<MessageReceivedPush>(push => push.BodyPreview == "Hello!"), Arg.Any<CancellationToken>());
 
         // Admin monitoring feed.
-        clients.Received(1).Group("admin:monitoring");
-        await proxy.Received(1).SendCoreAsync("OnAdminFeedUpdated", Arg.Any<object[]>(), Arg.Any<CancellationToken>());
-
-        await harness.Stop();
-    }
-
-    [Test]
-    public async Task DuplicateEvent_ShouldSkipPush()
-    {
-        var hubContext = Substitute.For<IHubContext<NotificationsHub>>();
-        var clients = Substitute.For<IHubClients>();
-        var proxy = Substitute.For<IClientProxy>();
-        hubContext.Clients.Returns(clients);
-        clients.Group(Arg.Any<string>()).Returns(proxy);
-
-        // Simulate an already-processed event.
-        var dedup = Substitute.For<IEventDeduplicator>();
-        dedup.IsProcessedAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
-
-        await using var provider = new ServiceCollection()
-            .AddMassTransitTestHarness(cfg => cfg.AddConsumer<MessageSentConsumer>())
-            .AddSingleton(hubContext)
-            .AddSingleton(dedup)
-            .BuildServiceProvider(true);
-
-        var harness = provider.GetRequiredService<ITestHarness>();
-        await harness.Start();
-
-        await harness.Bus.Publish(new MessageSentEvent
-        {
-            EventId = Guid.CreateVersion7(),
-            OccurredAtUtc = DateTime.UtcNow,
-            CorrelationId = Guid.CreateVersion7(),
-            ConversationId = Guid.CreateVersion7(),
-            MessageId = Guid.CreateVersion7(),
-            SenderId = Guid.CreateVersion7(),
-            RecipientId = Guid.CreateVersion7(),
-            BodyPreview = "Hello!",
-            SentAtUtc = DateTime.UtcNow
-        });
-
-        Assert.That(await harness.Consumed.Any<MessageSentEvent>(), Is.True);
-
-        // No SignalR push should happen for a duplicate.
-        clients.DidNotReceive().Group(Arg.Any<string>());
-        await proxy.DidNotReceive().SendCoreAsync(Arg.Any<string>(), Arg.Any<object[]>(), Arg.Any<CancellationToken>());
+        await adminFeed.Received(1).OnAdminFeedUpdated(
+            Arg.Is<AdminFeedEntry>(entry => entry.EventType == AdminFeedEventType.MessageSent),
+            Arg.Any<CancellationToken>());
 
         await harness.Stop();
     }

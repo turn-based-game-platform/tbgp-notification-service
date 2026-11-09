@@ -1,15 +1,13 @@
 using MassTransit;
 using Microsoft.AspNetCore.SignalR;
 using TurnBasedGame.Contracts.GameService;
-using TurnBasedGame.NotificationService.Api.Deduplication;
 using TurnBasedGame.NotificationService.Api.Hubs;
 
 namespace TurnBasedGame.NotificationService.Api.Consumers;
 
-public sealed class GameSessionStartedConsumer(IHubContext<NotificationsHub> hub, IEventDeduplicator deduplicator)
-    : BaseNotificationConsumer<GameSessionStartedEvent>(deduplicator)
+public sealed class GameSessionStartedConsumer(IHubContext<NotificationsHub, INotificationsClient> hub) : IConsumer<GameSessionStartedEvent>
 {
-    protected override async Task HandleAsync(ConsumeContext<GameSessionStartedEvent> context)
+    public async Task Consume(ConsumeContext<GameSessionStartedEvent> context)
     {
         var msg = context.Message;
 
@@ -17,22 +15,24 @@ public sealed class GameSessionStartedConsumer(IHubContext<NotificationsHub> hub
         // info already stripped by the game processor), so play can begin without a round-trip.
         foreach (var v in msg.Views)
         {
-            await hub.Clients.Group($"user:{v.PlayerId}").SendAsync("OnSessionStarted", new
+            await hub.Clients.Group(NotificationGroups.User(v.PlayerId)).OnSessionStarted(new SessionStartedPush
             {
-                msg.GameSessionId,
-                msg.GameType,
-                msg.OriginType,
-                msg.FirstTurnParticipantId,
-                v.View
+                EventId = msg.EventId,
+                GameSessionId = msg.GameSessionId,
+                GameType = msg.GameType,
+                OriginType = msg.OriginType,
+                FirstTurnParticipantId = msg.FirstTurnParticipantId,
+                View = v.View
             }, context.CancellationToken);
         }
 
-        await hub.Clients.Group("admin:monitoring").SendAsync("OnAdminFeedUpdated", new
+        await hub.Clients.Group(NotificationGroups.AdminMonitoring).OnAdminFeedUpdated(new GameSessionStartedFeedEntry
         {
-            EventType = "GameSessionStarted",
-            msg.GameSessionId,
-            msg.GameType,
-            msg.ParticipantIds
+            EventType = AdminFeedEventType.GameSessionStarted,
+            EventId = msg.EventId,
+            GameSessionId = msg.GameSessionId,
+            GameType = msg.GameType,
+            ParticipantIds = msg.ParticipantIds
         }, context.CancellationToken);
     }
 }
