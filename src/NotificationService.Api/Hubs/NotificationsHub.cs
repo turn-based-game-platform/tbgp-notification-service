@@ -16,8 +16,6 @@ public sealed class NotificationsHub : Hub<INotificationsClient>
 {
     public const string Route = "/hubs/notifications";
 
-    private const string ScopeClaim = "scope";
-
     public override async Task OnConnectedAsync()
     {
         var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -50,7 +48,5 @@ public sealed class NotificationsHub : Hub<INotificationsClient>
         await base.OnDisconnectedAsync(exception);
     }
 
-    // A token may carry one space-delimited scope claim or one claim per scope, so every claim is read.
-    private bool HasAdminScope() => Context.User?.FindAll(ScopeClaim)
-        .Any(claim => claim.Value.Split(' ').Contains(PlatformAdminRequirement.RequiredScope)) == true;
+    private bool HasAdminScope() => Context.User?.HasScope(PlatformAdminRequirement.RequiredScope) == true;
 }
