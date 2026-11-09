@@ -12,7 +12,7 @@ Sole holder of SignalR WebSocket connections to frontend clients. Subscribes to 
 - **Messaging:** MassTransit 8.3, RabbitMQ — consumers, through the platform's transactional inbox
 - **Persistence:** EF Core 10 + Npgsql (PostgreSQL 18; 17 at least — the built-in `C.UTF-8` collation) — only MassTransit's `inbox_state`, `outbox_message` and `outbox_state`
 - **Logging:** Serilog (structured, English-only messages)
-- **Testing:** NUnit 4, FluentAssertions 7, MassTransit TestHarness, Testcontainers (PostgreSQL, RabbitMQ — the platform's `TestPostgres` / `TestImages`)
+- **Testing:** NUnit 4, FluentAssertions 7, MassTransit TestHarness, Testcontainers (PostgreSQL, RabbitMQ — the platform's `ServiceTestContainers` / `TestImages`)
 
 ## Forbidden Patterns
 - **Controllers** — Minimal APIs only
@@ -26,7 +26,7 @@ Sole holder of SignalR WebSocket connections to frontend clients. Subscribes to 
 - **Pushes:** a strongly typed hub (`Hub<INotificationsClient>`): a method's name is the client method the frontend subscribes to, its argument a declared record (`NotificationPushes`, `AdminFeedEntries`), its last parameter the token of the write (the consume context's). Every record derives from `Push`, so a push cannot leave without `eventId`. No client method or payload is written by hand as a string or an anonymous object
 - **Admin group:** membership of `admin:monitoring` comes from the token's `platform.admin` scope; every `scope` claim is read, as a token may carry one claim per scope
 - **Idempotency:** the platform's transactional inbox (`AddPlatformMassTransit<NotificationDbContext>`) recognises a redelivered event by its message id for 30 minutes after handling it (MassTransit's default `DuplicateDetectionWindow`; its cleanup service then removes the row), so consumers are plain `IConsumer<T>`. A push is not part of the transaction: if the commit fails after it, the redelivered event is pushed again — a rare duplicate, never a lost push. Every push carries the `eventId` of its event, and a client drops a repeat by it
-- **The database:** UTF-8, the built-in `C.UTF-8` collation (platform libs check it before the migrations; another database stops the start). Tests build their containers with `TestPostgres.Builder()` and `TestImages` — the local stack's versions
+- **The database:** UTF-8, the built-in `C.UTF-8` collation (platform libs check it before the migrations; another database stops the start). Tests start their containers with `ServiceTestContainers` — the local stack's versions
 - **Settings checked at start (platform libs):** the `Auth` section (an absolute authority, the audience) and `RabbitMQ:Host` are required — a missing or invalid value stops the start with the key's name; no `localhost` fallback in code. A test host sets `RabbitMQ:Host` to the unreachable test broker unless it needs a real one
 - **The bus:** the platform's entry point (`AddPlatformMassTransit<NotificationDbContext>`): one queue per consumer under the platform's namespaced name, retries on the ladder of `Messaging:Retry` (1 s, 5 s, 15 s), one trace across the broker. An old queue without the namespace, on a long-lived broker, is deleted by hand
 - **Errors:** centralized `IExceptionHandler` (`Platform.Shared.Web`); `UsePlatformWeb()` runs first in the pipeline, right after `UsePlatformRequestLogging()`, so every error status carries `errorCode` + `traceId`
