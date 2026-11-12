@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The service ran in Production on a developer's machine.** It had no launch profile (`Properties/launchSettings.json`), unlike the other services, and the local orchestration takes a project's environment from it: its `appsettings.Development.json` was never read (Information instead of Debug in the logs) and its OpenAPI document was not served. The profile starts it in Development on port 5103, under the local stack and under `dotnet run` alike.
+
 ## [0.4.0] - 2026-11-09
 
 ### Changed
