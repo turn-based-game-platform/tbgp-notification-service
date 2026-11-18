@@ -35,10 +35,10 @@ public sealed class RedeliveredEventTests
 
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
-            builder.UseEnvironment("Testing");
-            builder.UseSetting("ConnectionStrings:Default", SharedTestInfrastructure.ConnectionString);
+            builder.UsePlatformTestHost(SharedTestInfrastructure.ConnectionString);
+
+            // This fixture's broker is real: it overrides the unreachable one of the test host.
             builder.UseSetting("RabbitMQ:Host", _rabbitMq.GetConnectionString());
-            builder.ConfigureLogging(logging => logging.AddPlatformTestLogging());
             builder.ConfigureTestServices(services =>
             {
                 services.AddSingleton(_hub);
