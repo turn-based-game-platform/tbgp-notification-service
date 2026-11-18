@@ -53,8 +53,8 @@ Sole holder of SignalR WebSocket connections to frontend clients. Subscribes to 
 | `OnAdminFeedUpdated` | any of the above | `admin:monitoring` |
 
 ## Commits & versioning
-- `type(scope): description`, single line, no body, no co-author. Scope = the area in this repo: `hubs`, `consumers`, `messaging`, `logging`, `health`, `schema`, `fixtures`, `workflows`, `deps`, `release`.
-- Own SemVer in `<VersionPrefix>` (`Directory.Build.props`) + `CHANGELOG.md` + git tag `vX.Y.Z` when a feature/fix lands; a dependency-only bump goes under `### Dependencies` without a version bump.
+- `type(scope): description`, single line, no body, no co-author. Scope = the area in this repo: `hubs`, `consumers`, `messaging`, `logging`, `health`, `schema`, `fixtures`, `docker`, `workflows`, `deps`, `release`.
+- Own SemVer in `<VersionPrefix>` (`Directory.Build.props`) + `CHANGELOG.md`. Every merge to `main` releases the service: `.github/workflows/main-pipeline.yml` runs the gate again, builds the image from the `Dockerfile` (two stages; the package-feed token is a BuildKit secret), pushes it to GHCR (tags: the version and `sha-<commit>`) and tags the merge commit `vX.Y.Z` (annotated, naming the image digest); a version already tagged stops it — so every merge to `main` carries a new version, a dependency-only change included. Merges to `develop` are not tagged; changes gather under `## [Unreleased]`.
 
 ## Build & Test Commands
 ```bash

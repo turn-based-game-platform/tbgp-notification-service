@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The service image: a two-stage `Dockerfile` — built in the .NET SDK image, run on the chiseled ASP.NET Core 10.0.15
+  runtime (no shell, a non-root user), both base images pinned by digest; the package-feed token is a BuildKit secret
+  that never lands in a layer.
+- The main pipeline: a merge to `main` runs the gate again, pushes the image to GHCR (tags: the version and
+  `sha-<commit>`) and puts the annotated tag `vX.Y.Z`, naming the image digest, on the merge commit; a version already
+  tagged stops the run, so every merge to `main` carries a new version.
+
 ### Fixed
 
 - **The service ran in Production on a developer's machine.** It had no launch profile (`Properties/launchSettings.json`), unlike the other services, and the local orchestration takes a project's environment from it: its `appsettings.Development.json` was never read (Information instead of Debug in the logs) and its OpenAPI document was not served. The profile starts it in Development on port 5103, under the local stack and under `dotnet run` alike.
