@@ -27,6 +27,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The service ran in Production on a developer's machine.** It had no launch profile (`Properties/launchSettings.json`), unlike the other services, and the local orchestration takes a project's environment from it: its `appsettings.Development.json` was never read (Information instead of Debug in the logs) and its OpenAPI document was not served. The profile starts it in Development on port 5103, under the local stack and under `dotnet run` alike.
 
+### Security
+
+- **Each package is restored from one source only** (`packageSourceMapping` in `nuget.config`): `Platform.Shared.*`
+  from the platform's feed, `TurnBasedGame.*` from the product's, everything else from nuget.org — the image's build
+  too. NuGet took a package from whichever source answered first, so the same id and version published on nuget.org
+  could have reached a build (the warning NU1507 said so).
+
 ### Dependencies
 
 - Moved the .NET packages to the security servicing release **10.0.15** (from 10.0.13), the local `dotnet-ef` tool with them.
