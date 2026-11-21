@@ -7,6 +7,13 @@ using TurnBasedGame.NotificationService.Api;
 using TurnBasedGame.NotificationService.Api.Data;
 using TurnBasedGame.NotificationService.Api.Hubs;
 
+// A container's health check runs this program with --healthcheck: it asks the running process's /ready and exits
+// before anything below starts.
+if (await ReadinessProbe.RunIfAskedAsync(args) is { } exitCode)
+{
+    return exitCode;
+}
+
 LoggingExtensions.ConfigurePlatformBootstrapLogger();
 
 try
@@ -76,6 +83,8 @@ finally
 {
     Log.CloseAndFlush();
 }
+
+return 0;
 
 /// <summary>
 /// Exposed for integration tests (WebApplicationFactory).
