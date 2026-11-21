@@ -13,6 +13,10 @@ try
 {
     var builder = WebApplication.CreateBuilder(args);
 
+    // First: the deployment's environment (addresses, connection strings, secrets) is the last configuration layer,
+    // and every registration below reads its settings when it is added.
+    builder.UsePlatformEnvironmentFile();
+
     builder.UsePlatformSerilog();
 
     builder.Services.AddEndpointsApiExplorer();
@@ -30,9 +34,7 @@ try
     builder.Services.AddSignalR().AddPlatformJsonProtocol();
 
     // The database holds only the bus's tables: the inbox that recognises a redelivered event (spec §2.4).
-    var connectionString = builder.Configuration.GetConnectionString("Default")
-        ?? throw new InvalidOperationException("Connection string 'Default' is required.");
-    builder.Services.AddPlatformDbContext<NotificationDbContext>(connectionString);
+    builder.Services.AddPlatformDbContext<NotificationDbContext>(builder.Configuration);
     builder.Services.AddPlatformInfrastructure();
 
     // MassTransit RabbitMQ consumers, through the transactional inbox, with the retry policy from Messaging:Retry.
