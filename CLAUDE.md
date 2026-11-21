@@ -1,0 +1,64 @@
+# tbgp-notification-service — AI Agent Instructions
+
+## Project Type
+.NET 10 microservice — SignalR hub + RabbitMQ consumers. No business domain; its PostgreSQL database holds only the bus's own tables.
+
+## Domain Responsibility
+Sole holder of SignalR WebSocket connections to frontend clients. Subscribes to all RabbitMQ integration events and pushes events to the appropriate user/group via SignalR. No business logic — pure event-to-push mapping.
+
+## Technology Stack
+- **Runtime:** .NET 10, C# 14
+- **Real-time:** ASP.NET Core SignalR
+- **Messaging:** MassTransit 8.3, RabbitMQ — consumers, through the platform's transactional inbox
+- **Persistence:** EF Core 10 + Npgsql (PostgreSQL 18; 17 at least — the built-in `C.UTF-8` collation) — only MassTransit's `inbox_state`, `outbox_message` and `outbox_state`
+- **Logging:** Serilog (structured, English-only messages)
+- **Testing:** NUnit 4, FluentAssertions 7, MassTransit TestHarness, Testcontainers (PostgreSQL, RabbitMQ — the platform's `ServiceTestContainers` / `TestImages`)
+
+## Forbidden Patterns
+- **Controllers** — Minimal APIs only
+- **Business logic** — this service does not own any domain; it only relays events
+- **RabbitMQ producing** — this service only consumes for now
+- **try/catch in endpoints** — centralized `IExceptionHandler` via `Platform.Shared.Web`
+
+## Architectural Rules
+- **Single project:** no Domain/Application/Infrastructure layers — just Api with Hub + Consumers
+- **SignalR groups:** `user:{userId}` (personal) and `admin:monitoring` (admin feed), named only in `NotificationGroups`
+- **Pushes:** a strongly typed hub (`Hub<INotificationsClient>`): a method's name is the client method the frontend subscribes to, its argument a declared record (`NotificationPushes`, `AdminFeedEntries`), its last parameter the token of the write (the consume context's). Every record derives from `Push`, so a push cannot leave without `eventId`. No client method or payload is written by hand as a string or an anonymous object
+- **Admin group:** membership of `admin:monitoring` comes from the token's `platform.admin` scope; every `scope` claim is read, as a token may carry one claim per scope
+- **Idempotency:** the platform's transactional inbox (`AddPlatformMassTransit<NotificationDbContext>`) recognises a redelivered event by its message id for 30 minutes after handling it (MassTransit's default `DuplicateDetectionWindow`; its cleanup service then removes the row), so consumers are plain `IConsumer<T>`. A push is not part of the transaction: if the commit fails after it, the redelivered event is pushed again — a rare duplicate, never a lost push. Every push carries the `eventId` of its event, and a client drops a repeat by it
+- **The database:** UTF-8, the built-in `C.UTF-8` collation (platform libs check it before the migrations; another database stops the start). Tests start their containers with `ServiceTestContainers` — the local stack's versions
+- **Settings:** `appsettings.json` holds only the service's behaviour (log levels, the retry ladder, the token audience, the console log), and `SettingsTests` keeps it so. The deployment's environment — `ConnectionStrings:Default`, `RabbitMQ:Host`, `Auth:Authority`, the Seq sink — comes from the environment file (`UsePlatformEnvironmentFile`, the first call after the builder: `/run/secrets/environment.json`, required in Production); the local stack gives the same keys as environment variables. The platform libs check them at start — a missing or invalid value stops the start with the key's name, no `localhost` fallback in code; `Auth:Authority` is https, or plain http only when it is local; in Production the Seq sink is required. A test host starts with `UsePlatformTestHost` (the run's database, the unreachable test broker, a local identity provider address nothing calls); a fixture that needs a real broker sets `RabbitMQ:Host` after it
+- **The bus:** the platform's entry point (`AddPlatformMassTransit<NotificationDbContext>`): one queue per consumer under the platform's namespaced name, retries on the ladder of `Messaging:Retry` (1 s, 5 s, 15 s), one trace across the broker. An old queue without the namespace, on a long-lived broker, is deleted by hand
+- **Errors:** centralized `IExceptionHandler` (`Platform.Shared.Web`); `UsePlatformWeb()` runs first in the pipeline, right after `UsePlatformRequestLogging()`, so every error status carries `errorCode` + `traceId`
+- **Health checks:** `/health` (liveness, no deps) + `/ready` (readiness from the platform registrations: PostgreSQL — hard; the bus and the outbox — `degraded`, the service stays ready)
+- **Serilog:** `{Timestamp} {Level} {Message} {Properties} {Exception}` format; levels only from `Logging:LogLevel` (Serilog writes, it does not filter)
+
+## Naming Conventions
+- Solution: `NotificationService.sln`
+- Project: `TurnBasedGame.NotificationService.Api`
+- Tests: `TurnBasedGame.NotificationService.Tests`
+- Hub route: `/hubs/notifications`
+
+## SignalR Client Methods (server → client push)
+| Client Method | RabbitMQ Event Source | Recipients |
+|---|---|---|
+| `OnMessageReceived` | `chat-service.message-sent` | `user:{recipientId}` |
+| `OnInviteReceived` | `chat-service.invite-created` | `user:{inviteeId}` |
+| `OnInviteStatusChanged` | `chat-service.invite-accepted/declined/cancelled/expired` | `user:{inviterId}`, `user:{inviteeId}` |
+| `OnGameStateChanged` | `game-service.game-turn-made` (`trigger: TurnMade`), `game-service.game-session-rolled-back` (`trigger: RolledBack`) | each participant `user:{playerId}` — their own per-player view |
+| `OnSessionStarted` | `game-service.game-session-started` | each participant `user:{playerId}` — with their own view of the starting position |
+| `OnSessionFinished` | `game-service.game-session-finished` | session participants (carries the full outcome) |
+| `OnSystemBroadcast` | `chat-service.system-broadcast-sent` | conversation participants — not delivered live yet: the event does not name them, and the push goes to a group nobody is in |
+| `OnUserBanned` | `identity-service.user-banned` | `user:{playerId}` |
+| `OnAdminFeedUpdated` | any of the above | `admin:monitoring` |
+
+## Commits & versioning
+- `type(scope): description`, single line, no body, no co-author. Scope = the area in this repo: `hubs`, `consumers`, `messaging`, `logging`, `health`, `schema`, `fixtures`, `docker`, `workflows`, `deps`, `release`.
+- Own SemVer in `<VersionPrefix>` (`Directory.Build.props`) + `CHANGELOG.md`. Every merge to `main` releases the service: `.github/workflows/main-pipeline.yml` runs the gate again, builds the image from the `Dockerfile` (two stages; the package-feed token is a BuildKit secret), pushes it to GHCR (tags: the version and `sha-<commit>`) and tags the merge commit `vX.Y.Z` (annotated, naming the image digest); a version already tagged stops it — so every merge to `main` carries a new version, a dependency-only change included. Merges to `develop` are not tagged; changes gather under `## [Unreleased]`.
+
+## Build & Test Commands
+```bash
+dotnet build NotificationService.sln
+dotnet test NotificationService.sln
+dotnet format NotificationService.sln
+```

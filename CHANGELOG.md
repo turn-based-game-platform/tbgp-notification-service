@@ -1,0 +1,115 @@
+# Changelog
+
+All notable changes to the Notification Service are documented here.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.5.0] - 2026-11-20
+
+### Added
+
+- The service image: a two-stage `Dockerfile` — built in the .NET SDK image, run on the chiseled ASP.NET Core 10.0.15
+  runtime (no shell, a non-root user), both base images pinned by digest; the package-feed token is a BuildKit secret
+  that never lands in a layer.
+- The main pipeline: a merge to `main` runs the gate again, pushes the image to GHCR (tags: the version and
+  `sha-<commit>`) and puts the annotated tag `vX.Y.Z`, naming the image digest, on the merge commit; a version already
+  tagged stops the run, so every merge to `main` carries a new version.
+
+### Changed
+
+- **A deployment's environment comes from its environment file** (`Platform.Shared.*` **1.25.0**): the service reads `/run/secrets/environment.json` over `appsettings.json` as its last configuration layer, and in Production it does not start without it. `appsettings.json` keeps only the behaviour — the log levels, the retry ladder, the token audience, the console log: the database, the broker, the identity provider and Seq left it with their `localhost` defaults, so a deployment that forgets one stops at start, naming the key, instead of reaching for `localhost`. The local stack gives the same keys as environment variables.
+- **A missing connection string is named at start:** the committed `ConnectionStrings:Default` was an empty string, which passed the service's own check, and without the database's address the service failed later in the driver, at its first migration, naming nothing. The database registration now reads the key itself and refuses a missing or empty one by its name.
+- **The logs go to Seq when the environment names it:** in Production `Serilog:WriteTo:Seq:Args:serverUrl` is required, elsewhere optional — the tests no longer ship their logs to a local Seq.
+- **The identity provider's address decides whether its metadata needs https:** `Auth:RequireHttpsMetadata` is gone — an `Auth:Authority` on https is reached over https only, plain http is accepted only for a local one.
+
+### Fixed
+
+- **The service ran in Production on a developer's machine.** It had no launch profile (`Properties/launchSettings.json`), unlike the other services, and the local orchestration takes a project's environment from it: its `appsettings.Development.json` was never read (Information instead of Debug in the logs) and its OpenAPI document was not served. The profile starts it in Development on port 5103, under the local stack and under `dotnet run` alike.
+
+### Security
+
+- **Each package is restored from one source only** (`packageSourceMapping` in `nuget.config`): `Platform.Shared.*`
+  from the platform's feed, `TurnBasedGame.*` from the product's, everything else from nuget.org — the image's build
+  too. NuGet took a package from whichever source answered first, so the same id and version published on nuget.org
+  could have reached a build (the warning NU1507 said so).
+
+### Dependencies
+
+- Moved the .NET packages to the security servicing release **10.0.15** (from 10.0.13), the local `dotnet-ef` tool with them.
+- Bumped `Platform.Shared.*` to **1.23.1** (its own .NET packages on 10.0.15; nothing changes here), then **1.25.0** (the environment file; the database read by its registration; https from the identity provider's address; Seq required in Production).
+
+## [0.4.0] - 2026-11-09
+
+### Changed
+
+- **Explicit nulls in the pushes** (`Platform.Shared.*` **1.10.0**): SignalR payloads write a null property as `"field": null` instead of omitting it, matching the HTTP and bus contracts. Clients reading a missing and a null field the same way are unaffected.
+- **One error contract for the frontend** (`Platform.Shared.*` **1.11.0**): every error status this service answers — an unauthenticated hub negotiation (401), a forbidden call (403), an unknown route (404) — carries a problem body with `errorCode` + `traceId`, and the error middleware runs first, so a failure in authentication answers with a problem body, not an empty 500.
+- **A redelivered event is recognised by the platform's transactional inbox**, by its message id, so it is pushed once. The service's own check (look, handle, mark — two deliveries at once both passed it) is gone, with `BaseNotificationConsumer` and the `processed_events` table: the database holds only the bus's tables. `/ready` also reports the outbox (`degraded` once an event has waited longer than `Messaging:Outbox:MaxAge`, 1 minute). A push is not part of the transaction: if the commit fails after it, the redelivered event is pushed again — a rare duplicate, never a lost push. `InitialCreate` was regenerated (reset the local database once).
+- **Every push carries the id of its event** (`eventId`, to the player and in the admin feed): a push may rarely arrive twice, and a client drops a repeat by this id.
+- **Every push has a declared shape** (a strongly typed hub, `INotificationsClient`): the client methods keep their names and the payloads their fields; a rollback's `OnGameStateChanged` now carries `actedByParticipantId` as an explicit `null`.
+- **The bus is built by the platform's entry point** (`AddPlatformMassTransit<NotificationDbContext>`) instead of by hand: consumer retries, configured (`Messaging:Retry`: 1 s, 5 s, 15 s) — a transient failure of a push (SignalR, the database) is retried instead of moving the event to `_error` at once; a consumer logs under the trace of the request that raised the event. **Queue names change** to the platform's namespaced form, as in the other services: a long-lived broker keeps the old queues bound, and they collect every event with no consumer, so delete them once.
+- **Readiness on the platform's checks** (`Platform.Shared.*` **1.13.0**): the database is probed with a query on a connection of its own, outside the pool, within 3 seconds; a broker outage is reported `degraded` and the service stays ready — the hub keeps its connections and the consumers resume when the broker is back (the service's own bus check made it unready).
+- **The client's address behind a proxy** is read from `X-Forwarded-For` only when the request comes from a proxy listed in `ForwardedHeaders:KnownProxies` / `ForwardedHeaders:KnownNetworks` (none by default — the header is ignored), so the logs see the player, not the proxy (`Platform.Shared.*` **1.14.0**).
+- **The service does not start without its settings** (`Platform.Shared.*` **1.17.0**): the `Auth` section (the identity provider's absolute address, the audience) and `RabbitMQ:Host` are required — a missing or invalid value stops the start with the key's name, instead of a silent fallback to `localhost` that would reject every token in production.
+- **The service starts only on the platform's database** (`Platform.Shared.*` **1.18.0**): UTF-8, collated by PostgreSQL's built-in `C.UTF-8` provider (PostgreSQL 17+) — otherwise it stops before its migrations, naming what differs. **Reset the local database's volume** (a cluster created with the image's default is collated by libc).
+- **Log levels come only from `Logging:LogLevel`** (`Platform.Shared.*` **1.16.0**): Serilog writes, it no longer filters (`Serilog:MinimumLevel` is gone); the request log writes a request as Information, a slow one as a Warning and a 5xx as an Error.
+
+### Fixed
+
+- **An admin could miss the live admin feed:** the hub read only the first `scope` claim, so a token carrying one claim per scope left the admin out of `admin:monitoring`. Every `scope` claim is read now.
+- **A crash at startup exited with code 0:** the startup failure was logged and swallowed, so an orchestrator saw a clean exit and would not restart the service. The failure is now rethrown and the process exits with an error.
+- **A database that stopped answering held the readiness probe:** the old check ran on the service's own DbContext with no time bound of its own, so `/ready` waited for the driver's timeouts.
+- **A request the client aborted is no longer logged as an error**, and a temporarily unreachable database answers `503 General.ServiceUnavailable` with `Retry-After`, not 500 (`Platform.Shared.*` **1.14.0**).
+
+### Removed
+
+- The unused `EventDeduplicationFilter`: it was never applied to an endpoint, while its comment said it was applied to every one.
+- The service's own `DatabaseHealthCheck` and `BusHealthCheck`: the platform registers both checks.
+
+### Dependencies
+
+- Bumped `Platform.Shared.*` to **1.10.0**, then **1.11.0**, then **1.13.0**, then **1.19.0**, then **1.20.0** (no request of this service carries an enum), then **1.21.0** (a rejection is logged without a stack), then **1.22.0** (a test helper of the BFFs, nothing changes here), then **1.23.0** (the tests' containers and readiness host now come from `Platform.Shared.Testing`, which also brings the PostgreSQL container package); the readiness test uses `Platform.Shared.Testing` and `Microsoft.AspNetCore.Mvc.Testing`; the tests run on the platform's PostgreSQL 18.3, created as the platform's (they ran on PostgreSQL 16), on its RabbitMQ 4.3 where a real broker matters and elsewhere on an unreachable broker instead of the local one.
+- Dropped the `Microsoft.Extensions.Diagnostics.HealthChecks` package reference: the ASP.NET Core shared framework already ships it (build warning NU1510).
+- CI: the PR pipeline runs on `ubuntu-24.04` (pinned deliberately) with `actions/checkout@v7` and `actions/setup-dotnet@v6` (Node 24); the format gate also runs the analyzers.
+
+## [0.3.0] - 2026-10-27
+
+### Added
+
+- **Rollback push** — new consumer of `game-service.game-session-rolled-back` (12 consumers now): each participant gets `OnGameStateChanged { trigger: "RolledBack", …, view }` with their own view of the restored state.
+
+### Changed
+
+- **Realtime per-player game-state push.** The game-turn consumer now pushes **`OnGameStateChanged { trigger: "TurnMade", gameSessionId, gameType, stepNumber, actedByParticipantId, currentTurnParticipantId, view }`** to each participant's `user:{playerId}` group with that player's own server-filtered view, instead of a single viewless `OnTurnMade` to the next player only. A client handles both triggers by replacing its view. Multi-device is covered — `user:{id}` spans all of a player's connections.
+- `OnSessionStarted` now goes to each participant with their own view of the starting position; `OnSessionFinished` carries the full outcome (`reason` + per-player `results`).
+- **One JSON policy.** The service registers `AddPlatformJson()`; SignalR pushes use it via `AddPlatformJsonProtocol()`, and the (hand-wired, consumer-only) bus now reads with it too — before, the policy did not reach this bus at all.
+
+### Dependencies
+
+- Bumped `TurnBasedGame.Contracts` to **1.1.0** (per-player `Views` on the started / turn-made events, the new rolled-back event, `Reason`/`Results` on the finished event).
+- Bumped `Platform.Shared.*` to **1.9.0** (unified platform JSON policy: the message bus now deserializes with the platform defaults; readers still accept the previous form, so in-flight messages stay readable).
+
+## [0.2.0] - 2026-10-27
+
+### Changed
+
+- Product integration events now come from the new **`TurnBasedGame.Contracts`** package (moved out of `Platform.Shared.Contracts`); bumped `Platform.Shared.*` to **1.7.0**. Behaviour unchanged; the MassTransit message urn moved to the `TurnBasedGame.Contracts.*` namespace.
+
+### Dependencies
+
+- Bumped `Platform.Shared.*` to **1.8.0** (typed error contract in the shared `IExceptionHandler`; this service relays events and has no HTTP error surface of its own — no behavioural change here).
+
+## [0.1.0] - 2026-10-25
+
+Baseline — the functionally-complete, green service at the start of continuous changelog tracking.
+
+### Added
+
+- **SignalR hub** (`/hubs/notifications`): the sole holder of WebSocket connections to the frontend; no business domain, pure event-to-push mapping (requirement B.1 isolation).
+- **RabbitMQ consumers (consume-only):** push to `user:{userId}` and `admin:monitoring` groups — `OnMessageReceived`, `OnInviteReceived`, `OnInviteStatusChanged`, `OnTurnMade`, `OnSessionStarted`, `OnSessionFinished`, `OnSystemBroadcast`, and `OnAdminFeedUpdated` (admin feed for any of the above).
+- **Idempotent delivery:** deduplicate by `EventId` (`processed_events`, INSERT … ON CONFLICT DO NOTHING) via `IEventDeduplicator`; consumers inherit `BaseNotificationConsumer<T>`.
+- **No REST** beyond `/health` + `/ready` (readiness checks PostgreSQL + RabbitMQ). Utility PostgreSQL DB for dedup only.
+- **Platform conventions:** EF Core 10 + Npgsql (dedup table only), Serilog, MassTransit 8.3 consumer.

@@ -1,0 +1,83 @@
+using Platform.Shared.Infrastructure;
+using Platform.Shared.Infrastructure.Persistence;
+using Platform.Shared.Security;
+using Platform.Shared.Web;
+using Serilog;
+using TurnBasedGame.NotificationService.Api;
+using TurnBasedGame.NotificationService.Api.Data;
+using TurnBasedGame.NotificationService.Api.Hubs;
+
+LoggingExtensions.ConfigurePlatformBootstrapLogger();
+
+try
+{
+    var builder = WebApplication.CreateBuilder(args);
+
+    // First: the deployment's environment (addresses, connection strings, secrets) is the last configuration layer,
+    // and every registration below reads its settings when it is added.
+    builder.UsePlatformEnvironmentFile();
+
+    builder.UsePlatformSerilog();
+
+    builder.Services.AddEndpointsApiExplorer();
+    builder.Services.AddPlatformOpenApi();
+
+    // The one platform JSON policy for every channel here — HTTP, the bus and the SignalR pushes (wired
+    // onto the hub protocol below). A central override, if ever needed, goes here and nowhere else.
+    builder.Services.AddPlatformJson();
+    builder.Services.AddPlatformWeb();
+
+    // JWT validation + IUserContext (hub authorizes via the propagated Bearer token).
+    builder.Services.AddPlatformSecurity(builder.Configuration);
+
+    // SignalR — pushes are serialized with the platform JSON policy, same shape as HTTP and the bus.
+    builder.Services.AddSignalR().AddPlatformJsonProtocol();
+
+    // The database holds only the bus's tables: the inbox that recognises a redelivered event (spec §2.4).
+    builder.Services.AddPlatformDbContext<NotificationDbContext>(builder.Configuration);
+    builder.Services.AddPlatformInfrastructure();
+
+    // MassTransit RabbitMQ consumers, through the transactional inbox, with the retry policy from Messaging:Retry.
+    builder.Services.AddNotificationMessaging(builder.Configuration);
+
+    var app = builder.Build();
+
+    app.UsePlatformRequestLogging();
+
+    // The error middleware first, so a failure anywhere below (authentication, the hub negotiation) and
+    // every bodyless error status answer with the platform problem body.
+    app.UsePlatformWeb();
+
+    if (app.Environment.IsDevelopment())
+    {
+        app.UsePlatformSwagger();
+    }
+
+    app.UseAuthentication();
+    app.UseAuthorization();
+
+    app.MapHub<NotificationsHub>(NotificationsHub.Route);
+    app.MapPlatformVersion("notification-service");
+
+    // Apply EF Core migrations with a PostgreSQL advisory lock (blueprint §8.5).
+    app.ApplyMigrations<NotificationDbContext>();
+
+    app.Run();
+}
+catch (Exception ex)
+{
+    Log.Fatal(ex, "Application terminated unexpectedly");
+
+    // Rethrow so the process exits with a failure code: swallowed, a crash at startup would look like a
+    // clean exit, and the orchestrator would not restart the service.
+    throw;
+}
+finally
+{
+    Log.CloseAndFlush();
+}
+
+/// <summary>
+/// Exposed for integration tests (WebApplicationFactory).
+/// </summary>
+public partial class Program { }
