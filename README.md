@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/mark-dark.svg">
+    <img alt="" src=".github/assets/mark-light.svg" width="96" height="96">
+  </picture>
+</p>
+
 # tbgp-notification-service
 
 Real-time notification delivery service for the Turn-Based Game Platform. Holds SignalR WebSocket connections and pushes events from RabbitMQ to connected clients.
