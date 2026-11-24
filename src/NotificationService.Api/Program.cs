@@ -40,7 +40,7 @@ try
     // SignalR — pushes are serialized with the platform JSON policy, same shape as HTTP and the bus.
     builder.Services.AddSignalR().AddPlatformJsonProtocol();
 
-    // The database holds only the bus's tables: the inbox that recognises a redelivered event (spec §2.4).
+    // The database holds only the bus's tables: the inbox that recognises a redelivered event.
     builder.Services.AddPlatformDbContext<NotificationDbContext>(builder.Configuration);
     builder.Services.AddPlatformInfrastructure();
 
@@ -66,7 +66,7 @@ try
     app.MapHub<NotificationsHub>(NotificationsHub.Route);
     app.MapPlatformVersion("notification-service");
 
-    // Apply EF Core migrations with a PostgreSQL advisory lock (blueprint §8.5).
+    // Apply EF Core migrations under a PostgreSQL advisory lock, so instances starting together never migrate at once.
     app.ApplyMigrations<NotificationDbContext>();
 
     app.Run();
