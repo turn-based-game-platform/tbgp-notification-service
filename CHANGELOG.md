@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A release page on GitHub for every version:** the main pipeline publishes it after the tag — the version's section of this changelog, the image by digest and the changes since the version before. A version without a section here stops the run before anything is published.
 
+### Dependencies
+
+- Bumped `Platform.Shared.*` to **1.30.0**, past 1.29.0 and 1.28.0: a request's body is at most 64 KB, a route is
+  closed unless it says otherwise, the probes are logged at Debug; nothing in this service's code changes.
+- **One .NET SDK, pinned by `global.json`** (10.0.404), locally, in CI and in the image: the runner image also carries
+  a newer SDK, which `dotnet` took without the file — its analyzers differ from the ones a developer runs.
+
 ## [0.6.0] - 2026-11-21
 
 ### Added
