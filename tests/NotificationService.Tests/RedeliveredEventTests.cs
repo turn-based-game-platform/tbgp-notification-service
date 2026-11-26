@@ -1,10 +1,8 @@
 using FluentAssertions;
 using MassTransit;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Logging;
 using Platform.Shared.Testing;
 using Testcontainers.RabbitMq;
 using TurnBasedGame.Contracts.ChatService;

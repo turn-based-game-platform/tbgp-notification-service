@@ -1,6 +1,3 @@
-using MassTransit;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 using Platform.Shared.Messaging;
 using TurnBasedGame.NotificationService.Api.Consumers;
 using TurnBasedGame.NotificationService.Api.Data;
