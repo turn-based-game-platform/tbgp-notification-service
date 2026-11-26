@@ -14,7 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Dependencies
 
 - Bumped `Platform.Shared.*` to **1.30.0**, past 1.29.0 and 1.28.0: a request's body is at most 64 KB, a route is
-  closed unless it says otherwise, the probes are logged at Debug; nothing in this service's code changes.
+  closed unless it says otherwise (`RouteAccessTests` holds the open ones to the probes and the hub to a signed-in
+  caller), the probes are logged at Debug; nothing in this service's code changes.
 - **One .NET SDK, pinned by `global.json`** (10.0.404), locally, in CI and in the image: the runner image also carries
   a newer SDK, which `dotnet` took without the file — its analyzers differ from the ones a developer runs.
 
