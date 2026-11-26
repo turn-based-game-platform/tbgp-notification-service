@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A release page on GitHub for every version:** the main pipeline publishes it after the tag — the version's section of this changelog, the image by digest and the changes since the version before. A version without a section here stops the run before anything is published.
 
+### Changed
+
+- **The bus is built by the platform's entry point for a service that only consumes**
+  (`AddPlatformMassTransitConsumers<NotificationDbContext>`): the same queues, retries, trace and transactional inbox —
+  a redelivered event is still pushed once — but no bus outbox. The service publishes nothing, yet the full entry
+  point polled an outbox it never wrote to and reported its age in `/ready`, which now checks the database and the bus
+  only.
+
 ### Dependencies
 
 - Bumped `Platform.Shared.*` to **1.30.0**, past 1.29.0 and 1.28.0: a request's body is at most 64 KB, a route is
