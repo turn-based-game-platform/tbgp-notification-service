@@ -1,4 +1,3 @@
-using FluentAssertions;
 using Platform.Shared.Testing;
 
 namespace TurnBasedGame.NotificationService.Tests;
@@ -16,6 +15,6 @@ public sealed class SettingsTests
         var settings = Path.Combine(TestContext.CurrentContext.TestDirectory, "appsettings.json");
 
         SettingsChecks.EnvironmentKeysIn(settings, "Logging", "AllowedHosts", "Messaging", "Auth:Audience", "Serilog:WriteTo:Console")
-            .Should().BeEmpty();
+            .ShouldBeNone();
     }
 }
