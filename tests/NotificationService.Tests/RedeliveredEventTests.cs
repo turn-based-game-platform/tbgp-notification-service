@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using FluentAssertions;
 using MassTransit;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -18,10 +19,8 @@ namespace TurnBasedGame.NotificationService.Tests;
 [TestFixture]
 public sealed class RedeliveredEventTests
 {
-    // How long a second push would take to arrive if it were going to; the broker round trip is milliseconds.
-    private static readonly TimeSpan StrayPushWindow = TimeSpan.FromSeconds(2);
-
     private readonly IHubContext<NotificationsHub, INotificationsClient> _hub = Substitute.For<IHubContext<NotificationsHub, INotificationsClient>>();
+    private readonly FinishedDeliveries _deliveries = new();
     private RabbitMqContainer _rabbitMq = null!;
     private WebApplicationFactory<Program> _factory = null!;
 
@@ -40,6 +39,7 @@ public sealed class RedeliveredEventTests
             builder.ConfigureTestServices(services =>
             {
                 services.AddSingleton(_hub);
+                services.AddReceiveObserver(_ => _deliveries);
                 services.Configure<MassTransitHostOptions>(options => options.WaitUntilStarted = true);
             });
         });
@@ -77,9 +77,8 @@ public sealed class RedeliveredEventTests
         await Bus.Publish(messageSent, context => context.MessageId = messageId);
         await Bus.Publish(messageSent, context => context.MessageId = messageId);
 
-        TestLog.Assert("the player gets one push, and no second one follows");
-        (await Eventually.TrueAsync(() => Pushes(group) > 0)).Should().BeTrue();
-        await Task.Delay(StrayPushWindow);
+        TestLog.Assert("once both deliveries are done, the player has one push");
+        (await Eventually.TrueAsync(() => _deliveries.Done(messageId) == 2)).Should().BeTrue();
         Pushes(group).Should().Be(1, "the second delivery is recognised by its message id");
     }
 
@@ -120,4 +119,35 @@ public sealed class RedeliveredEventTests
         BodyPreview = "Hello!",
         SentAtUtc = DateTime.UtcNow
     };
+
+    /// <summary>
+    /// The deliveries the bus has finished — received and acknowledged to the broker — by message id: once a delivery
+    /// counts here, whatever it was going to push is pushed, so a test watches for it instead of waiting.
+    /// </summary>
+    private sealed class FinishedDeliveries : IReceiveObserver
+    {
+        private readonly ConcurrentDictionary<Guid, int> _done = new();
+
+        public int Done(Guid messageId) => _done.GetValueOrDefault(messageId);
+
+        public Task PostReceive(ReceiveContext context)
+        {
+            if (context.GetMessageId() is { } messageId)
+            {
+                _done.AddOrUpdate(messageId, 1, (_, count) => count + 1);
+            }
+
+            return Task.CompletedTask;
+        }
+
+        public Task PreReceive(ReceiveContext context) => Task.CompletedTask;
+
+        public Task PostConsume<T>(ConsumeContext<T> context, TimeSpan duration, string consumerType)
+            where T : class => Task.CompletedTask;
+
+        public Task ConsumeFault<T>(ConsumeContext<T> context, TimeSpan duration, string consumerType, Exception exception)
+            where T : class => Task.CompletedTask;
+
+        public Task ReceiveFault(ReceiveContext context, Exception exception) => Task.CompletedTask;
+    }
 }
