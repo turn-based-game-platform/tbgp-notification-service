@@ -12,10 +12,11 @@ using Platform.Shared.Web;
 namespace TurnBasedGame.NotificationService.Tests;
 
 /// <summary>
-/// Readiness checks the service's own dependencies — the database, the bus and the outbox — and is
-/// anonymous. The host runs against a real PostgreSQL and no broker, so the bus is reported degraded and the
-/// service is still ready: the broker is a soft dependency (the service's own bus check used to make it
-/// unready). Readiness under real outages is proven once, in the platform libraries.
+/// Readiness checks the service's own dependencies — the database and the bus — and is anonymous. The host runs
+/// against a real PostgreSQL and no broker, so the bus is reported degraded and the service is still ready: the
+/// broker is a soft dependency (the service's own bus check used to make it unready). The service publishes
+/// nothing, so no outbox waits to be delivered and none is checked. Readiness under real outages is proven once, in
+/// the platform libraries.
 /// </summary>
 [TestFixture]
 public sealed class ReadinessTests
@@ -45,11 +46,12 @@ public sealed class ReadinessTests
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
         var report = await response.Content.ReadFromJsonAsync<ReadinessReport>(PlatformJson.CreateDefault());
-        report!.Checks.Should().HaveCount(3);
+        report!.Checks.Should().HaveCount(2);
         report.Checks.Should().ContainSingle(c => c.Name == DatabaseReadinessCheckExtensions.Name)
             .Which.Status.Should().Be(HealthStatus.Healthy);
         report.Checks.Should().ContainSingle(c => c.Name.StartsWith("masstransit", StringComparison.Ordinal),
             "the bus is checked too — degraded here, with no broker running");
-        report.Checks.Should().ContainSingle(c => c.Name == OutboxReadinessOptions.CheckName);
+        report.Checks.Should().NotContain(c => c.Name == OutboxReadinessOptions.CheckName,
+            "the service publishes nothing, so no outbox of its own waits to be delivered");
     }
 }

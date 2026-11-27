@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-27
+
+### Added
+
+- **A release page on GitHub for every version:** the main pipeline publishes it after the tag — the version's section of this changelog, the image by digest and the changes since the version before. A version without a section here stops the run before anything is published.
+- **The platform's shared checks hold every project** (`Platform.Shared.Build`, a global package reference): the .NET
+  analyzers as errors, the banned APIs (the clock read directly among them), the reference checks, the audit of
+  vulnerable packages. Every pull request is read by gitleaks too: secrets and the platform's text rules, over its
+  commits.
+
+### Changed
+
+- **The bus is built by the platform's entry point for a service that only consumes**
+  (`AddPlatformMassTransitConsumers<NotificationDbContext>`): the same queues, retries, trace and transactional inbox —
+  a redelivered event is still pushed once — but no bus outbox. The service publishes nothing, yet the full entry
+  point polled an outbox it never wrote to and reported its age in `/ready`, which now checks the database and the bus
+  only.
+
+### Dependencies
+
+- Bumped `Platform.Shared.*` to **1.30.0**, past 1.29.0 and 1.28.0: a request's body is at most 64 KB, a route is
+  closed unless it says otherwise (`RouteAccessTests` holds the open ones to the probes and the hub to a signed-in
+  caller), the probes are logged at Debug; nothing in this service's code changes.
+- **One .NET SDK, pinned by `global.json`** (10.0.404), locally, in CI and in the image: the runner image also carries
+  a newer SDK, which `dotnet` took without the file — its analyzers differ from the ones a developer runs.
+
 ## [0.6.0] - 2026-11-21
 
 ### Added

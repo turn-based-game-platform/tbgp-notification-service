@@ -1,5 +1,8 @@
 using Platform.Shared.Testing;
 
+// The fixtures share one database: they run one at a time, whatever a fixture may declare.
+[assembly: LevelOfParallelism(1)]
+
 namespace TurnBasedGame.NotificationService.Tests;
 
 /// <summary>One PostgreSQL for every fixture in this namespace, started once per test run instead of once per fixture.</summary>
