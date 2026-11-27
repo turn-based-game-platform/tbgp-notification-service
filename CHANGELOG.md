@@ -7,10 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **An account's access taken away closes its connections at once:** a ban — the player first told why on each of
+  their connections —, a closed account, and the admin's rights taken (the admin's connections only) close what the
+  account has open on the hub. A connection lived on past its token, pushes reaching a banned player. Each instance
+  keeps its connections by account and takes these events on a queue of its own, as the connections are in its memory.
+- **Every consumed event leaves a line** — its type, id and time, under the publisher's trace: a trace in the log
+  viewer shows the push's step, which wrote nothing before.
+- The hub no longer takes a closing connection out of its groups itself: SignalR does.
+
 ### Dependencies
 
-- Bumped `Platform.Shared.*` to **1.32.0**, past 1.31.0: a backend-for-frontend's package and a test helper for an
-  error answer, neither of which this service uses — nothing changes here.
+- Bumped `Platform.Shared.*` to **1.33.0** (the line per consumed event; an expired token refused after 30 seconds) and
+  `TurnBasedGame.Contracts` to **1.2.0** (the account's events), past 1.31.0 and 1.32.0, whose backend-for-frontend's
+  package and error-answer helper this service does not use.
 
 ## [0.7.0] - 2026-11-27
 

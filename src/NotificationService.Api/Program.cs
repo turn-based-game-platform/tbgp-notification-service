@@ -39,6 +39,7 @@ try
 
     // SignalR — pushes are serialized with the platform JSON policy, same shape as HTTP and the bus.
     builder.Services.AddSignalR().AddPlatformJsonProtocol();
+    builder.Services.AddSingleton<AccountConnections>();
 
     // The database holds only the bus's tables: the inbox that recognises a redelivered event.
     builder.Services.AddPlatformDbContext<NotificationDbContext>(builder.Configuration);

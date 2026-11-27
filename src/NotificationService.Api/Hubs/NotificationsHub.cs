@@ -9,22 +9,24 @@ namespace TurnBasedGame.NotificationService.Api.Hubs;
 /// Single SignalR hub for all real-time notifications.
 /// Group membership is derived from the authenticated token, never from client input:
 /// every authenticated user joins <c>user:{userId}</c>; users with the
-/// <c>platform.admin</c> scope additionally join <c>admin:monitoring</c>.
+/// <c>platform.admin</c> scope additionally join <c>admin:monitoring</c>. Each connection is also kept under its account
+/// (<see cref="AccountConnections"/>) while it is open, so the account's access taken away closes it. SignalR takes a
+/// closed connection out of its groups by itself.
 /// </summary>
 [Authorize]
-public sealed class NotificationsHub : Hub<INotificationsClient>
+public sealed class NotificationsHub(AccountConnections connections) : Hub<INotificationsClient>
 {
     public const string Route = "/hubs/notifications";
 
     public override async Task OnConnectedAsync()
     {
-        var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (userId is not null)
+        if (AccountId is { } accountId)
         {
-            await Groups.AddToGroupAsync(Context.ConnectionId, NotificationGroups.User(userId));
+            connections.Add(accountId, Context);
+            await Groups.AddToGroupAsync(Context.ConnectionId, NotificationGroups.User(accountId));
         }
 
-        if (HasAdminScope())
+        if (Context.User?.HasScope(PlatformAdminRequirement.RequiredScope) == true)
         {
             await Groups.AddToGroupAsync(Context.ConnectionId, NotificationGroups.AdminMonitoring);
         }
@@ -34,19 +36,13 @@ public sealed class NotificationsHub : Hub<INotificationsClient>
 
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
-        var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (userId is not null)
+        if (AccountId is { } accountId)
         {
-            await Groups.RemoveFromGroupAsync(Context.ConnectionId, NotificationGroups.User(userId));
-        }
-
-        if (HasAdminScope())
-        {
-            await Groups.RemoveFromGroupAsync(Context.ConnectionId, NotificationGroups.AdminMonitoring);
+            connections.Remove(accountId, Context.ConnectionId);
         }
 
         await base.OnDisconnectedAsync(exception);
     }
 
-    private bool HasAdminScope() => Context.User?.HasScope(PlatformAdminRequirement.RequiredScope) == true;
+    private string? AccountId => Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
 }
