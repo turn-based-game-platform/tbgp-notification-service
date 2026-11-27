@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Dependencies
+
+- Bumped `Platform.Shared.*` to **1.32.0**, past 1.31.0: a backend-for-frontend's package and a test helper for an
+  error answer, neither of which this service uses — nothing changes here.
+
 ## [0.7.0] - 2026-11-27
 
 ### Added
