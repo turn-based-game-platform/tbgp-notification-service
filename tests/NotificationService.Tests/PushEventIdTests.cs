@@ -25,9 +25,21 @@ public sealed class PushEventIdTests
         var hub = Substitute.For<IHubContext<NotificationsHub, INotificationsClient>>();
         var client = Substitute.For<INotificationsClient>();
         hub.Clients.Group(Arg.Any<string>()).Returns(client);
+        hub.Clients.Client(Arg.Any<string>()).Returns(client);
+
+        // A banned player is told on each of their own connections: the player has one open here.
+        var connections = new AccountConnections();
+        if (integrationEvent is UserBannedEvent ban)
+        {
+            var connection = Substitute.For<HubCallerContext>();
+            connection.ConnectionId.Returns("conn-1");
+            connections.Add(ban.PlayerId.ToString(), connection);
+        }
+
         await using var provider = new ServiceCollection()
             .AddMassTransitTestHarness(cfg => cfg.AddConsumers(typeof(MessageSentConsumer).Assembly))
             .AddSingleton(hub)
+            .AddSingleton(connections)
             .BuildServiceProvider(true);
         var harness = provider.GetRequiredService<ITestHarness>();
         await harness.Start();
