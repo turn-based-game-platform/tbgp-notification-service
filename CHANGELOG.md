@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **What an account signs in with changed closes its connections:** on the Identity Service's
+  `identity-service.account-credentials-changed` (a password changed or reset, an e-mail address changed) every hub
+  connection the account has open on the instance closes, as on a closed account; its sessions end at the BFFs too, so
+  it connects again only after signing in.
+
 ### Dependencies
 
 - Bumped `TurnBasedGame.Contracts` to **1.3.0**: the event of what an account signs in with changed (only added).

@@ -9,15 +9,27 @@ namespace TurnBasedGame.NotificationService.Api.Consumers;
 
 /// <summary>
 /// Closes the hub connections an account has open on this instance once the Identity Service takes its access away: a
-/// ban (the player is told why first, on each of its connections), a closed account, or — for its admin connections only
-/// — the admin's rights taken. A connection lives on past its token, so nothing else would close it; the account's BFF
-/// sessions end on the same events, so it cannot connect again. Closing a connection already gone changes nothing.
+/// ban (the player is told why first, on each of its connections), a closed account, what it signs in with changed (a
+/// password, an e-mail address), or — for its admin connections only — the admin's rights taken. A connection lives on
+/// past its token, so nothing else would close it; the account's BFF sessions end on the same events, so it cannot
+/// connect again without signing in. Closing a connection already gone changes nothing.
 /// </summary>
 public sealed class AccountAccessEndedConsumer(
     AccountConnections connections,
     IHubContext<NotificationsHub, INotificationsClient> hub)
-    : IConsumer<UserBannedEvent>, IConsumer<AccountDeactivatedEvent>, IConsumer<AdminRightsRevokedEvent>
+    : IConsumer<UserBannedEvent>, IConsumer<AccountDeactivatedEvent>, IConsumer<AdminRightsRevokedEvent>,
+        IConsumer<AccountCredentialsChangedEvent>
 {
+    public Task Consume(ConsumeContext<AccountCredentialsChangedEvent> context)
+    {
+        foreach (var connection in connections.Of(context.Message.AccountId.ToString()))
+        {
+            connection.Abort();
+        }
+
+        return Task.CompletedTask;
+    }
+
     public async Task Consume(ConsumeContext<UserBannedEvent> context)
     {
         var ban = context.Message;
