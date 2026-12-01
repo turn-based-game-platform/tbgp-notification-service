@@ -35,7 +35,7 @@ public sealed class ApiDocumentTests
     }
 
     [Test]
-    public void TheApiDocument_ShouldHoldTheProbesAndTheVersion()
+    public void TheDocument_ShouldHoldTheProbesAndTheVersion()
     {
         var routes = _document.GetProperty("paths").EnumerateObject().Select(path => path.Name);
 
@@ -43,7 +43,7 @@ public sealed class ApiDocumentTests
     }
 
     [Test]
-    public void TheApiDocument_ShouldNameEveryAnswer()
+    public void TheDocument_ShouldNameEveryAnswer()
     {
         ApiDocumentChecks.ProblemsOf(_document).ShouldBeNone();
     }

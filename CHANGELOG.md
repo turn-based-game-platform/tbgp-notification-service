@@ -32,7 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   command of the migrations.
 - Bumped `Platform.Shared.*` to **1.34.0** (breaking): the API document typed and published by setting, the stacks by
   setting, the environment file and the Seq sink no longer required in Production (above); its typed answers, numbers
-  refused in quotes on HTTP too and the backend-for-frontend's changes reach no route of this service.
+  refused in quotes on HTTP too and the backend-for-frontend's changes reach no route of this service. The commit
+  `/version` reports is read by the SDK's own Source Link: the repository's step that asked git for it is gone, and a
+  test holds the stamp.
 
 ## [0.8.0] - 2026-11-29
 
