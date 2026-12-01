@@ -20,14 +20,16 @@ Real-time notification delivery service for the Turn-Based Game Platform. Holds 
 Each RabbitMQ integration event is mapped to a SignalR client method on the personal `user:{userId}` group (and mirrored to `admin:monitoring`): new message, invite received / status changed, game started, game state changed (each participant gets **their own** server-filtered view on a turn or an admin rollback), game finished (with the full outcome), system broadcast (not delivered live yet: the event does not name the participants), ban. A redelivered event is pushed once (the transactional inbox), and every push carries the `eventId` of its event, so a client can drop a rare repeat.
 
 ## Settings
-`appsettings.json` holds only the service's behaviour — the log levels, the retry ladder of the bus, the token audience, the console log — and is the same everywhere. A deployment's environment comes from its environment file, `/run/secrets/environment.json`, a JSON file shaped like `appsettings.json` and read over it (required in Production); the local stack gives the same keys as environment variables. A missing or invalid value stops the start, naming the key.
+`appsettings.json` holds only the service's behaviour — the log levels, the retry ladder of the bus, the token audience, the console log — and is the same everywhere. A deployment's environment comes from its environment file, `/run/secrets/environment.json`, a JSON file shaped like `appsettings.json` and read over it when it exists, in any environment; the local stack gives the same keys as environment variables. A missing or invalid value stops the start, naming the key.
 
 | Key | What |
 |---|---|
 | `ConnectionStrings:Default` | The service's PostgreSQL database (the bus's own tables) |
 | `RabbitMQ:Host` | The broker: a host name, or an AMQP address with its credentials |
 | `Auth:Authority` | The identity provider: https, or plain http only when it is local |
-| `Serilog:WriteTo:Seq:Name`, `Serilog:WriteTo:Seq:Args:serverUrl` | The Seq sink (`Seq`) and its address — required in Production |
+| `Serilog:WriteTo:Seq:Name`, `Serilog:WriteTo:Seq:Args:serverUrl` | The Seq sink (`Seq`) and its address, an absolute http or https one — optional: without the sink the logs go to the console alone |
+| `Diagnostics:ApiDocument` | `true` publishes the API document and the page that reads it, anonymous — where a developer works; off without the key |
+| `Diagnostics:StackTraces` | `true` puts an exception's stack into its error answer — where a developer works; off without the key |
 | `ForwardedHeaders:KnownNetworks`, `ForwardedHeaders:KnownProxies` | The edge proxies whose `X-Forwarded-*` headers are trusted — optional, none by default |
 
 ## Build & Run
@@ -43,4 +45,5 @@ dotnet run --project src/NotificationService.Api
 | GET | /health | Liveness probe |
 | GET | /ready | Readiness probe |
 | GET | /version | Build metadata |
+| GET | /openapi/v1.json | The API document (its page: `/swagger`) — where `Diagnostics:ApiDocument` publishes it |
 | WS | /hubs/notifications | SignalR hub |

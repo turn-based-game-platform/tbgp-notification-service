@@ -56,10 +56,8 @@ try
     // every bodyless error status answer with the platform problem body.
     app.UsePlatformWeb();
 
-    if (app.Environment.IsDevelopment())
-    {
-        app.UsePlatformSwagger();
-    }
+    // The API document and its page, where the deployment publishes them (Diagnostics:ApiDocument).
+    app.MapPlatformOpenApi();
 
     app.UseAuthentication();
     app.UseAuthorization();
