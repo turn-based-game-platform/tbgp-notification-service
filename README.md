@@ -28,8 +28,8 @@ Each RabbitMQ integration event is mapped to a SignalR client method on the pers
 | `RabbitMQ:Host` | The broker: a host name, or an AMQP address with its credentials |
 | `Auth:Authority` | The identity provider: https, or plain http only when it is local |
 | `Serilog:WriteTo:Seq:Name`, `Serilog:WriteTo:Seq:Args:serverUrl` | The Seq sink (`Seq`) and its address, an absolute http or https one — optional: without the sink the logs go to the console alone |
-| `Diagnostics:ApiDocument` | `true` publishes the API document and the page that reads it, anonymous — where a developer works; off without the key |
-| `Diagnostics:StackTraces` | `true` puts an exception's stack into its error answer — where a developer works; off without the key |
+| `Diagnostics:ApiDocument` | `true` publishes the API document (`/openapi/v1.json`) and the page that reads it (`/swagger`), anonymous; off without the key |
+| `Diagnostics:StackTraces` | `true` puts an exception's stack into its error answer — a developer's setting; off without the key |
 | `ForwardedHeaders:KnownNetworks`, `ForwardedHeaders:KnownProxies` | The edge proxies whose `X-Forwarded-*` headers are trusted — optional, none by default |
 
 ## Build & Run
