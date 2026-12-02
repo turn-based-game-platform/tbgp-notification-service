@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Dependencies
+
+- **Platform.Shared 1.36.0**, past 1.35.0: a database failure no longer writes EF Core's own lines at Error — the host's
+  line of the failure, with its stack, is the one; the HTTP client factory writes from Warning, so fetching the identity
+  provider's signing keys no longer leaves its lines at Information; the hub reads a caller's account by the platform's
+  one rule of a token's subject.
+
 ## [0.9.0] - 2026-12-02
 
 ### Added
