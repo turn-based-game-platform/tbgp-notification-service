@@ -11,10 +11,7 @@ public sealed class GameTurnMadeConsumer(IHubContext<NotificationsHub, INotifica
     {
         var msg = context.Message;
 
-        // Realtime per-player push: each participant gets THEIR OWN server-filtered view (hidden info
-        // already stripped by the game processor) to their personal group. The View is structured JSON in
-        // the game's own view contract; the client picks its renderer by GameType and reads it as that
-        // game's view type. Multi-device: user:{id} spans all of a player's connections.
+        // Each participant gets their own view — the game stripped what they may not see — never another's.
         foreach (var v in msg.Views)
         {
             await hub.Clients.Group(NotificationGroups.User(v.PlayerId)).OnGameStateChanged(new GameStateChangedPush
