@@ -20,14 +20,8 @@ public sealed class InviteCreatedConsumer(IHubContext<NotificationsHub, INotific
             ExpiresAtUtc = msg.ExpiresAtUtc
         }, context.CancellationToken);
 
-        await hub.Clients.Group(NotificationGroups.AdminMonitoring).OnAdminFeedUpdated(new InviteFeedEntry
-        {
-            EventType = AdminFeedEventType.InviteCreated,
-            EventId = msg.EventId,
-            InviteId = msg.InviteId,
-            ConversationId = msg.ConversationId,
-            InviterId = msg.InviterId,
-            InviteeId = msg.InviteeId
-        }, context.CancellationToken);
+        await InvitePushes.FeedAsync(hub,
+            new InviteIds(msg.EventId, msg.InviteId, msg.ConversationId, msg.InviterId, msg.InviteeId),
+            AdminFeedEventType.InviteCreated, context.CancellationToken);
     }
 }
