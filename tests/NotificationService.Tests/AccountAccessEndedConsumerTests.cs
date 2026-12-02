@@ -59,6 +59,22 @@ public sealed class AccountAccessEndedConsumerTests
     }
 
     [Test]
+    public async Task ChangedSignInCredentials_ShouldCloseEveryConnectionOfTheAccount()
+    {
+        var account = Guid.CreateVersion7();
+        var (registry, hub, _) = Hub();
+        var player = Open(registry, account, "conn-1");
+        var admin = Open(registry, account, "conn-2", AdminScope);
+        var stranger = Open(registry, Guid.CreateVersion7(), "conn-3");
+
+        await ConsumeAsync(registry, hub, new AccountCredentialsChangedEvent { AccountId = account });
+
+        player.Received(1).Abort();
+        admin.Received(1).Abort();
+        stranger.DidNotReceive().Abort();
+    }
+
+    [Test]
     public async Task TakenAdminRights_ShouldCloseOnlyTheAdminConnections()
     {
         var account = Guid.CreateVersion7();

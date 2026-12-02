@@ -5,8 +5,9 @@ using Platform.Shared.Testing;
 namespace TurnBasedGame.NotificationService.Tests;
 
 /// <summary>
-/// Who may call each route, read from the routes themselves: anyone only the process's probes, the hub only a signed-in
-/// caller — so a new route cannot open, or the hub lose its sign-in, without this test failing.
+/// Who may call each route, read from the routes themselves: anyone only the process's probes and, where the deployment
+/// publishes it, the API document; the hub only a signed-in caller — so a new route cannot open, or the hub lose its
+/// sign-in, without this test failing.
 /// </summary>
 [TestFixture]
 public sealed class RouteAccessTests
@@ -31,11 +32,12 @@ public sealed class RouteAccessTests
     }
 
     [Test]
-    public void TheRoutesAnyoneMayCall_ShouldBeTheProbesAlone()
+    public void TheRoutesAnyoneMayCall_ShouldBeTheProbesAndTheApiDocument()
     {
         var open = RouteAccess.Of(_factory.Services).Where(route => route.Anonymous).Select(route => route.Route);
 
-        open.Should().BeEquivalentTo("GET /health", "GET /ready", "GET /version");
+        // The test host publishes the API document, as a deployment that turns it on does.
+        open.Should().BeEquivalentTo("GET /health", "GET /ready", "GET /version", "GET /openapi/{documentName}.json");
     }
 
     [Test]

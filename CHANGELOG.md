@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-02
+
+### Added
+
+- **What an account signs in with changed closes its connections:** on the Identity Service's
+  `identity-service.account-credentials-changed` (a password changed or reset, an e-mail address changed) every hub
+  connection the account has open on the instance closes, as on a closed account; its sessions end at the BFFs too, so
+  it connects again only after signing in.
+
+### Changed
+
+- **What the service shows a developer is its deployment's setting, not its environment's name:** the API document and
+  the page that reads it are published where `Diagnostics:ApiDocument` is on, and an error answer carries an exception's
+  stack where `Diagnostics:StackTraces` is — both off without the key (they were on in Development). The document types
+  every answer of the probes and the version, each error as the platform's problem.
+- **The environment file is read when it exists, in any environment:** a deployment without it stops at the first key it
+  misses, named, rather than at the file (it was required in Production); the Seq sink is the deployment's to name, its
+  address then an absolute http or https one (it was required in Production).
+
+### Dependencies
+
+- Bumped `TurnBasedGame.Contracts` to **1.3.0**: the event of what an account signs in with changed (only added).
+- Bumped `Platform.Shared.*` to **1.33.1**: the request log writes only the levels `Logging:LogLevel` lets through — at
+  the default of Information a probe that answers is no longer written — and a start on an empty database logs no failed
+  command of the migrations.
+- Bumped `Platform.Shared.*` to **1.34.0** (breaking): the API document typed and published by setting, the stacks by
+  setting, the environment file and the Seq sink no longer required in Production (above); its typed answers, numbers
+  refused in quotes on HTTP too and the backend-for-frontend's changes reach no route of this service. The commit
+  `/version` reports is read by the SDK's own Source Link: the repository's step that asked git for it is gone, and a
+  test holds the stamp.
+
 ## [0.8.0] - 2026-11-29
 
 ### Changed
