@@ -39,7 +39,7 @@ public class GameConsumersTests
         });
 
         TestLog.Assert("each personal group received only its own view; the admin feed too");
-        Assert.That(await harness.Consumed.Any<GameSessionStartedEvent>(), Is.True);
+        Assert.That(await harness.Consumed.Any<GameSessionStartedEvent>(message => message.Exception is null), Is.True);
         await routing.AssertEachGotOnlyTheirOwnStart();
         await routing.Admin.Received().OnAdminFeedUpdated(Arg.Any<AdminFeedEntry>(), Arg.Any<CancellationToken>());
         await harness.Stop();
@@ -71,7 +71,7 @@ public class GameConsumersTests
         });
 
         TestLog.Assert("each personal group received only its own view; the admin feed too");
-        Assert.That(await harness.Consumed.Any<GameTurnMadeEvent>(), Is.True);
+        Assert.That(await harness.Consumed.Any<GameTurnMadeEvent>(message => message.Exception is null), Is.True);
         // The anti-cheat routing: each personal group receives exactly its own view, never the other's.
         await routing.AssertEachGotOnlyTheirOwnState(GameStateTrigger.TurnMade);
         await routing.Admin.Received().OnAdminFeedUpdated(Arg.Any<AdminFeedEntry>(), Arg.Any<CancellationToken>());
@@ -102,7 +102,7 @@ public class GameConsumersTests
         });
 
         TestLog.Assert("each personal group received only its own restored view; the admin feed too");
-        Assert.That(await harness.Consumed.Any<GameSessionRolledBackEvent>(), Is.True);
+        Assert.That(await harness.Consumed.Any<GameSessionRolledBackEvent>(message => message.Exception is null), Is.True);
         // Same client method as a turn — a client handles both by replacing its view.
         await routing.AssertEachGotOnlyTheirOwnState(GameStateTrigger.RolledBack);
         await routing.Admin.Received().OnAdminFeedUpdated(Arg.Any<AdminFeedEntry>(), Arg.Any<CancellationToken>());
@@ -134,7 +134,7 @@ public class GameConsumersTests
             }
         });
 
-        Assert.That(await harness.Consumed.Any<GameSessionFinishedEvent>(), Is.True);
+        Assert.That(await harness.Consumed.Any<GameSessionFinishedEvent>(message => message.Exception is null), Is.True);
         await harness.Stop();
     }
 
@@ -155,7 +155,7 @@ public class GameConsumersTests
             BannedByAdminId = Guid.CreateVersion7()
         });
 
-        Assert.That(await harness.Consumed.Any<UserBannedEvent>(), Is.True);
+        Assert.That(await harness.Consumed.Any<UserBannedEvent>(message => message.Exception is null), Is.True);
         await harness.Stop();
     }
 

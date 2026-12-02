@@ -33,7 +33,7 @@ public class InviteConsumersTests
             ExpiresAtUtc = DateTime.UtcNow.AddMinutes(5)
         });
 
-        Assert.That(await harness.Consumed.Any<InviteCreatedEvent>(), Is.True);
+        Assert.That(await harness.Consumed.Any<InviteCreatedEvent>(message => message.Exception is null), Is.True);
         await harness.Stop();
     }
 
@@ -59,7 +59,7 @@ public class InviteConsumersTests
             InviteeId = Guid.CreateVersion7()
         });
 
-        Assert.That(await harness.Consumed.Any<InviteAcceptedEvent>(), Is.True);
+        Assert.That(await harness.Consumed.Any<InviteAcceptedEvent>(message => message.Exception is null), Is.True);
         await harness.Stop();
     }
 
@@ -85,7 +85,7 @@ public class InviteConsumersTests
             InviteeId = Guid.CreateVersion7()
         });
 
-        Assert.That(await harness.Consumed.Any<InviteDeclinedEvent>(), Is.True);
+        Assert.That(await harness.Consumed.Any<InviteDeclinedEvent>(message => message.Exception is null), Is.True);
         await harness.Stop();
     }
 
@@ -111,7 +111,7 @@ public class InviteConsumersTests
             InviteeId = Guid.CreateVersion7()
         });
 
-        Assert.That(await harness.Consumed.Any<InviteCancelledEvent>(), Is.True);
+        Assert.That(await harness.Consumed.Any<InviteCancelledEvent>(message => message.Exception is null), Is.True);
         await harness.Stop();
     }
 
@@ -137,7 +137,7 @@ public class InviteConsumersTests
             InviteeId = Guid.CreateVersion7()
         });
 
-        Assert.That(await harness.Consumed.Any<InviteExpiredEvent>(), Is.True);
+        Assert.That(await harness.Consumed.Any<InviteExpiredEvent>(message => message.Exception is null), Is.True);
         await harness.Stop();
     }
 }

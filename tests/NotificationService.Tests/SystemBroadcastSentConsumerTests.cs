@@ -32,7 +32,7 @@ public class SystemBroadcastSentConsumerTests
             IssuedByAdminId = Guid.CreateVersion7()
         });
 
-        Assert.That(await harness.Consumed.Any<SystemBroadcastSentEvent>(), Is.True);
+        Assert.That(await harness.Consumed.Any<SystemBroadcastSentEvent>(message => message.Exception is null), Is.True);
         await harness.Stop();
     }
 }

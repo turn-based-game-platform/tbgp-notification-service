@@ -45,7 +45,7 @@ public class MessageSentConsumerPushTests
             SentAtUtc = DateTime.UtcNow
         });
 
-        Assert.That(await harness.Consumed.Any<MessageSentEvent>(), Is.True);
+        Assert.That(await harness.Consumed.Any<MessageSentEvent>(message => message.Exception is null), Is.True);
 
         // Push to the recipient's personal group.
         await recipient.Received(1).OnMessageReceived(Arg.Is<MessageReceivedPush>(push => push.BodyPreview == "Hello!"), Arg.Any<CancellationToken>());

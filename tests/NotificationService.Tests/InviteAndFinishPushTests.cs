@@ -117,7 +117,7 @@ public class InviteAndFinishPushTests
         var harness = provider.GetRequiredService<ITestHarness>();
         await harness.Start();
         await harness.Bus.Publish((object)message);
-        Assert.That(await harness.Consumed.Any(context => context.MessageObject.GetType() == message.GetType()), Is.True);
+        Assert.That(await harness.Consumed.Any(context => context.MessageObject.GetType() == message.GetType() && context.Exception is null), Is.True);
         await harness.Stop();
     }
 

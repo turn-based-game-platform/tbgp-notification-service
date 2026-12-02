@@ -47,7 +47,7 @@ public sealed class PushEventIdTests
         // As an object, so it goes out as its own type and not as the base record.
         await harness.Bus.Publish((object)integrationEvent);
 
-        Assert.That(await harness.Consumed.Any(), Is.True);
+        Assert.That(await harness.Consumed.Any(message => message.Exception is null), Is.True);
         var pushes = client.ReceivedCalls().Select(call => (Push)call.GetArguments()[0]!).ToList();
         pushes.Should().HaveCountGreaterThan(1, "the player's push and the admin feed");
         pushes.Should().OnlyContain(push => push.EventId == integrationEvent.EventId);
