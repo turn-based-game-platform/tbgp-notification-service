@@ -47,7 +47,17 @@ public sealed class PushEventIdTests
         // As an object, so it goes out as its own type and not as the base record.
         await harness.Bus.Publish((object)integrationEvent);
 
-        Assert.That(await harness.Consumed.Any(message => message.Exception is null), Is.True);
+        // Every consumer of the event pushes apart — a ban's player push and its admin feed are two consumers' — so the
+        // pushes are counted once each of them has consumed it, not the first.
+        var consumers = typeof(MessageSentConsumer).Assembly.GetTypes()
+            .Where(typeof(IConsumer<>).MakeGenericType(integrationEvent.GetType()).IsAssignableFrom)
+            .ToList();
+        consumers.Should().NotBeEmpty();
+        foreach (var consumer in consumers)
+        {
+            Assert.That(await ConsumedBy(harness, consumer).Any(message => message.Exception is null), Is.True, consumer.Name);
+        }
+
         var pushes = client.ReceivedCalls().Select(call => (Push)call.GetArguments()[0]!).ToList();
         pushes.Should().HaveCountGreaterThan(1, "the player's push and the admin feed");
         pushes.Should().OnlyContain(push => push.EventId == integrationEvent.EventId);
@@ -131,6 +141,15 @@ public sealed class PushEventIdTests
             Results = [new GameParticipantResult(player, "Won", 1, null)]
         });
         yield return Case(new UserBannedEvent { EventId = Id(), PlayerId = player, Reason = "Griefing", BannedByAdminId = Id() });
+    }
+
+    // What one consumer consumed — its own harness's list, the type known only at run time.
+    private static IReceivedMessageList ConsumedBy(ITestHarness harness, Type consumer)
+    {
+        var consumerHarness = typeof(ITestHarness).GetMethod(nameof(ITestHarness.GetConsumerHarness))!
+            .MakeGenericMethod(consumer).Invoke(harness, null)!;
+        return (IReceivedMessageList)consumerHarness.GetType().GetProperty(nameof(IConsumerTestHarness<MessageSentConsumer>.Consumed))!
+            .GetValue(consumerHarness)!;
     }
 
     private static TestCaseData Case(IntegrationEvent integrationEvent)
