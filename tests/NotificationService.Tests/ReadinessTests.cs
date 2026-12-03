@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Platform.Shared.Infrastructure.Persistence;
 using Platform.Shared.Kernel.Serialization;
 using Platform.Shared.Messaging;
@@ -48,7 +47,7 @@ public sealed class ReadinessTests
         var report = await response.Content.ReadFromJsonAsync<ReadinessReport>(PlatformJson.CreateDefault());
         report!.Checks.Should().HaveCount(2);
         report.Checks.Should().ContainSingle(c => c.Name == DatabaseReadinessCheckExtensions.Name)
-            .Which.Status.Should().Be(HealthStatus.Healthy);
+            .Which.Status.Should().Be(ReadinessCheckStatus.Healthy);
         report.Checks.Should().ContainSingle(c => c.Name.StartsWith("masstransit", StringComparison.Ordinal),
             "the bus is checked too — degraded here, with no broker running");
         report.Checks.Should().NotContain(c => c.Name == OutboxReadinessOptions.CheckName,
