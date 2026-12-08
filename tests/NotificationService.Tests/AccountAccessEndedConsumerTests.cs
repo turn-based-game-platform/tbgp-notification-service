@@ -135,7 +135,7 @@ public sealed class AccountAccessEndedConsumerTests
 
         await harness.Bus.Publish(message);
 
-        Assert.That(await harness.GetConsumerHarness<AccountAccessEndedConsumer>().Consumed.Any<TEvent>(), Is.True);
+        Assert.That(await harness.GetConsumerHarness<AccountAccessEndedConsumer>().Consumed.Any<TEvent>(message => message.Exception is null), Is.True);
         await harness.Stop();
     }
 }

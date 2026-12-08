@@ -7,7 +7,7 @@ namespace TurnBasedGame.NotificationService.Api;
 public static class MessagingServiceCollectionExtensions
 {
     /// <summary>
-    /// Configures MassTransit with RabbitMQ: 13 consumers across chat, game and identity events, through the
+    /// Configures MassTransit with RabbitMQ: the consumers of the chat, game and identity events, through the
     /// platform's entry point for a service that only consumes — the platform JSON policy, one queue per consumer,
     /// the consumer retry policy from <c>Messaging:Retry</c>, one trace across the broker and the transactional
     /// inbox, which recognises a redelivered event by its message id so it is pushed once. No bus outbox: the service

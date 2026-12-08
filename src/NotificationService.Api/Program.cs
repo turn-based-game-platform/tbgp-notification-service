@@ -26,18 +26,19 @@ try
 
     builder.UsePlatformSerilog();
 
-    builder.Services.AddEndpointsApiExplorer();
-    builder.Services.AddPlatformOpenApi();
+    builder.Services.AddOpenApi(options => options.UsePlatformDocument(
+        "Notification service",
+        "The realtime pushes to the player's and the admin's apps. Over HTTP only the process's probes and its build: the " +
+        "pushes travel over the SignalR hub at `/hubs/notifications`, which this document does not describe."));
 
-    // The one platform JSON policy for every channel here — HTTP, the bus and the SignalR pushes (wired
-    // onto the hub protocol below). A central override, if ever needed, goes here and nowhere else.
+    // The one platform JSON policy for every channel here — HTTP, the bus and the SignalR pushes (wired onto the hub
+    // protocol below).
     builder.Services.AddPlatformJson();
     builder.Services.AddPlatformWeb();
 
     // JWT validation + IUserContext (hub authorizes via the propagated Bearer token).
     builder.Services.AddPlatformSecurity(builder.Configuration);
 
-    // SignalR — pushes are serialized with the platform JSON policy, same shape as HTTP and the bus.
     builder.Services.AddSignalR().AddPlatformJsonProtocol();
     builder.Services.AddSingleton<AccountConnections>();
 

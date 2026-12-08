@@ -11,8 +11,8 @@ public sealed class GameSessionRolledBackConsumer(IHubContext<NotificationsHub, 
     {
         var msg = context.Message;
 
-        // A rollback is a state change like a turn: each participant gets THEIR OWN view of the restored
-        // state through the same client method, so a client handles both by simply replacing its view.
+        // A rollback reaches a client as a turn does — each participant's own view of the restored state, by the same
+        // client method — so the client replaces its view either way.
         foreach (var v in msg.Views)
         {
             await hub.Clients.Group(NotificationGroups.User(v.PlayerId)).OnGameStateChanged(new GameStateChangedPush
