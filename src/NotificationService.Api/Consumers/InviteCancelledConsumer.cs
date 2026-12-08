@@ -7,27 +7,11 @@ namespace TurnBasedGame.NotificationService.Api.Consumers;
 
 public sealed class InviteCancelledConsumer(IHubContext<NotificationsHub, INotificationsClient> hub) : IConsumer<InviteCancelledEvent>
 {
-    public async Task Consume(ConsumeContext<InviteCancelledEvent> context)
+    public Task Consume(ConsumeContext<InviteCancelledEvent> context)
     {
         var msg = context.Message;
-        var push = new InviteStatusChangedPush
-        {
-            EventId = msg.EventId,
-            InviteId = msg.InviteId,
-            ConversationId = msg.ConversationId,
-            Status = InviteStatus.Cancelled
-        };
-
-        await hub.Clients.Group(NotificationGroups.User(msg.InviterId)).OnInviteStatusChanged(push, context.CancellationToken);
-        await hub.Clients.Group(NotificationGroups.User(msg.InviteeId)).OnInviteStatusChanged(push, context.CancellationToken);
-        await hub.Clients.Group(NotificationGroups.AdminMonitoring).OnAdminFeedUpdated(new InviteFeedEntry
-        {
-            EventType = AdminFeedEventType.InviteCancelled,
-            EventId = msg.EventId,
-            InviteId = msg.InviteId,
-            ConversationId = msg.ConversationId,
-            InviterId = msg.InviterId,
-            InviteeId = msg.InviteeId
-        }, context.CancellationToken);
+        return InvitePushes.StatusChangedAsync(hub,
+            new InviteIds(msg.EventId, msg.InviteId, msg.ConversationId, msg.InviterId, msg.InviteeId),
+            InviteStatus.Cancelled, AdminFeedEventType.InviteCancelled, context.CancellationToken);
     }
 }

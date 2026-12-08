@@ -34,7 +34,7 @@ public class MessageSentConsumerTests
             SentAtUtc = DateTime.UtcNow
         });
 
-        Assert.That(await harness.Consumed.Any<MessageSentEvent>(), Is.True);
+        Assert.That(await harness.Consumed.Any<MessageSentEvent>(message => message.Exception is null), Is.True);
         await harness.Stop();
     }
 }

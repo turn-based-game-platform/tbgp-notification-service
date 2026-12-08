@@ -11,8 +11,7 @@ public sealed class GameSessionStartedConsumer(IHubContext<NotificationsHub, INo
     {
         var msg = context.Message;
 
-        // Each participant gets the start together with THEIR OWN view of the starting position (hidden
-        // info already stripped by the game processor), so play can begin without a round-trip.
+        // The start comes with each participant's own view of the starting position, so play begins without a request.
         foreach (var v in msg.Views)
         {
             await hub.Clients.Group(NotificationGroups.User(v.PlayerId)).OnSessionStarted(new SessionStartedPush

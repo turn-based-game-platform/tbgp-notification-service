@@ -1,6 +1,6 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using Platform.Shared.Kernel.Abstractions;
 using Platform.Shared.Security;
 
 namespace TurnBasedGame.NotificationService.Api.Hubs;
@@ -44,5 +44,5 @@ public sealed class NotificationsHub(AccountConnections connections) : Hub<INoti
         await base.OnDisconnectedAsync(exception);
     }
 
-    private string? AccountId => Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
+    private string? AccountId => TokenSubject.Of(Context.User);
 }

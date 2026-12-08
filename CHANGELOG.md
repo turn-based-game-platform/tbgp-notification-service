@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-08
+
+### Dependencies
+
+- **Platform.Shared 1.39.1** (1.39.0 breaking), past 1.37.1: the service's spans and metrics go to the receiver its
+  environment names (`Telemetry:Endpoint`) — a consumed message a trace of its steps under its publisher's, a probe and
+  a background poll none — and its metrics: the runtime's, the requests', the database's, the bus's. Its own reference
+  to OpenTelemetry's hosting package goes: the libraries bring it. A client gone while the service answers it with an
+  error is a closed request (499), no longer two Errors and a request line "responded 500". Past 1.38.0 and 1.38.1 as
+  well: the platform's own error codes as constants and two fixes of the API document.
+- **TurnBasedGame.Contracts 1.4.0**, past 1.3.0: every event described; the events are the same.
+- **Platform.Shared 1.37.1** (1.37.0 breaking), past 1.36.0: the API document is the process's own registration, named
+  and described in the platform's one form, which its test holds; its page is Scalar at `/scalar/v1`, sending nothing
+  outward, where it was Swagger UI at `/swagger`; a readiness check's status is a type of the platform's — what `/ready`
+  writes is the same.
+- **Platform.Shared 1.36.0**, past 1.35.0: a database failure no longer writes EF Core's own lines at Error — the host's
+  line of the failure, with its stack, is the one; the HTTP client factory writes from Warning, so fetching the identity
+  provider's signing keys no longer leaves its lines at Information; the hub reads a caller's account by the platform's
+  one rule of a token's subject.
+
 ## [0.9.0] - 2026-12-02
 
 ### Added
