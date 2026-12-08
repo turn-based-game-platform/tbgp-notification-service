@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-08
+
 ### Dependencies
 
 - **Platform.Shared 1.39.1** (1.39.0 breaking), past 1.37.1: the service's spans and metrics go to the receiver its
